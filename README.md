@@ -8,6 +8,12 @@ A GCSE revision platform: flashcards, exam-style questions, auto-marked quizzes 
 
 ![Grade Lab landing page](docs/landing.jpg)
 
+<p>
+  <img src="docs/home.jpg" width="32%" alt="Home screen on a phone: a greeting, progress across every flashcard and this week's study calendar">
+  <img src="docs/subject.jpg" width="32%" alt="The Computer Science page: the OCR J277 specification, its topics and card counts, and tabs for cards, quizzes, exam questions and past papers">
+  <img src="docs/flashcard.jpg" width="32%" alt="A Computer Science flashcard turned over to its answer, with Still learning and I know this buttons">
+</p>
+
 ## Why I built it
 
 I started Grade Lab as a flashcard app for the seven subjects I was revising myself. Most free revision tools are not matched to a specific exam board, and flashcard apps rarely know whether a fact is Higher tier only or for separate sciences only, so students waste time on content they will never be examined on. Grade Lab splits every subject the way the board's specification does.
