@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { sortPapers, type PastPaper, type Tier } from './pastPapers'
+
+// sortPapers needs no database. Creating the real Supabase client also needs a
+// built-in WebSocket, which Node only has from version 22 (CI runs Node 20).
+vi.mock('./supabaseClient.js', () => ({ supabase: null, isSupabaseConfigured: false }))
 
 const paper = (year: number, series: string, name: string, tier: Tier = ''): PastPaper => ({
   id: `${year}-${series}-${name}-${tier}`,
