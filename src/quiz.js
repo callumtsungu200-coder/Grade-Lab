@@ -33,7 +33,7 @@ export function clearSeen(subjectId) {
   }
 }
 
-function shuffle(arr) {
+export function shuffle(arr) {
   const a = [...arr]
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1))
@@ -56,23 +56,28 @@ export function buildQuiz(cards, count, { excludeIds } = {}) {
   const chosen = shuffle(pool).slice(0, Math.min(count, pool.length))
 
   return chosen.map((card) => {
-    // Prefer distractors from the same subtopic, then the wider subject.
-    const sameTopic = cards.filter((c) => c.id !== card.id && c.a !== card.a && c.code === card.code)
-    let others = sameTopic
-    if (others.length < 3) {
-      others = cards.filter((c) => c.id !== card.id && c.a !== card.a)
-    }
-    // Dedupe distractor answers.
-    const seenAns = new Set([card.a])
-    const distractors = []
-    for (const c of shuffle(others)) {
-      if (!seenAns.has(c.a)) {
-        seenAns.add(c.a)
-        distractors.push(c.a)
-      }
-      if (distractors.length === 3) break
-    }
-    const options = shuffle([card.a, ...distractors])
+    const options = shuffle([card.a, ...distractorsFor(card, cards)])
     return { id: card.id, q: card.q, topicName: card.topicName, options, correct: card.a }
   })
+}
+
+// Up to `n` wrong answers for `card`, taken from other cards' answers.
+export function distractorsFor(card, cards, n = 3) {
+  // Prefer distractors from the same subtopic, then the wider subject.
+  const sameTopic = cards.filter((c) => c.id !== card.id && c.a !== card.a && c.code === card.code)
+  let others = sameTopic
+  if (others.length < n) {
+    others = cards.filter((c) => c.id !== card.id && c.a !== card.a)
+  }
+  // Dedupe distractor answers.
+  const seenAns = new Set([card.a])
+  const distractors = []
+  for (const c of shuffle(others)) {
+    if (!seenAns.has(c.a)) {
+      seenAns.add(c.a)
+      distractors.push(c.a)
+    }
+    if (distractors.length === n) break
+  }
+  return distractors
 }

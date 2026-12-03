@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MOCK_SECTIONS, type MockSection } from '../mockTopics'
+import { Meter } from '../ui/progress'
+import { IconCards } from './icons'
 
 const TICKS_KEY = 'gradelab-mock-ticks'
 
@@ -48,24 +50,22 @@ export default function MockTopicsView({ subjectName, subjectSpec, allCards, onS
   return (
     <section className="mock">
       <header className="mock-head">
-        <p className="mock-kicker">{subjectName} · {subjectSpec}</p>
-        <h1 className="mock-title">Your PPE mock topics</h1>
-        <p className="mock-count">
-          {done} of {total} topics ticked off
-        </p>
-        <div className="progress-line">
-          <div className="progress-fill" style={{ width: `${(done / total) * 100}%` }} />
+        <div>
+          <p className="eyebrow">{subjectName} · {subjectSpec}</p>
+          <h1 className="page-title">Your PPE mock topics</h1>
+          <p className="page-sub">{done} of {total} topics ticked off</p>
         </div>
+        <Meter known={done} total={total} label={`${done} of ${total} topics ticked off`} />
       </header>
 
       {MOCK_SECTIONS.map((s) => {
         const cards = cardsFor(s)
         return (
-          <article className="mock-section" key={s.id}>
+          <article className="panel mock-section" key={s.id}>
             <div className="mock-section-head">
               <h2 className="mock-section-title">{s.title}</h2>
-              <button className="btn" onClick={() => onStudy(s.title, cards)}>
-                Flashcards ({cards.length})
+              <button type="button" className="btn" onClick={() => onStudy(s.title, cards)}>
+                <IconCards size={14} /> {cards.length} flashcards
               </button>
             </div>
             <ul className="mock-points">

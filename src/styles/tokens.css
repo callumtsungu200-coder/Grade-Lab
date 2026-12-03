@@ -1,0 +1,174 @@
+/* Grade Lab design tokens.
+
+   Direction: the lab notebook, laid out as a board of tiles on a white page.
+   Colour comes from one gradient, persimmon haze: a cool grey haze warming
+   through shell and apricot to persimmon. Its five stops (--g1 to --g5) carry
+   the brand; ink is the text and the one dark tile. Shapes are generous: big
+   rounded tiles, pill buttons, round controls. One tile per screen may wear
+   the gradient, drawn as an ordered dither (.brandfill in primitives.css),
+   and one may be ink. Each subject has its own colour, carried by its model
+   and its progress. Everything else in the stylesheet is built from the
+   values here. */
+
+:root {
+  color-scheme: light;
+
+  /* Type. One family; small labels and figures use the mono cut. */
+  --font: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-brand: 'Nunito', var(--font);
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-base: 14px;
+  --fs-md: 15px;
+  --fs-lg: 17px;
+  --fs-xl: 20px;
+  --fs-2xl: 24px;
+  --fs-3xl: 32px;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+
+  /* Space (4px baseline) and corners. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-tile: 28px;
+  --radius-full: 999px;
+
+  /* Persimmon haze: the five stops of the brand gradient, haze to persimmon.
+     These, and ink, are the same in light and dark. Dark ink reads on all
+     five; keep small text off --g5 and use a solid button there instead.
+     src/ui/Dither.tsx reads the stops from here. */
+  --g1: #c4ccd3;
+  --g2: #d3bfb8;
+  --g3: #e0a690;
+  --g4: #e28157;
+  --g5: #d55530;
+  --ink: #171b1f;
+  --spark: var(--g4);
+  --ink-tile: var(--ink);
+
+  /* Paper and ink. The page is white; a sheet laid on it (--tile) is a soft
+     haze grey; anything raised off a sheet, and every control, is white. */
+  --bg: #ffffff;
+  --tile: #f3f5f6;
+  --bg-1: #ffffff;
+  --bg-2: #eaedf0;
+  --bg-3: #dde2e6;
+  --line: rgba(23, 27, 31, 0.08);
+  --line-2: rgba(23, 27, 31, 0.15);
+  --text: #171b1f;
+  --dim: #535b63;
+  --faint: #68707a;
+
+  /* Brand, and the colours that carry meaning. --accent fills (buttons,
+     switches, bars) and is persimmon deepened until white text passes on it;
+     --accent-text is the persimmon that marks words and lines. Still-learning
+     is gold, so it never reads as the brand's orange: --learning fills (dots,
+     bars, borders) and --learning-text is the same gold deep enough to read. */
+  --accent: #c8481f;
+  --accent-deep: #ac3a16;
+  --accent-soft: rgba(213, 85, 48, 0.12);
+  --accent-text: #ad3b17;
+  --on-accent: #ffffff;
+  --known: #15804f;
+  --learning: #c98a12;
+  --learning-text: #8f5f00;
+  --unseen: #dde2e6;
+  --danger: #cf2f2f;
+  --gold: #8f5f00;
+
+  /* Depth: sheets are flat; real shadows only float. */
+  --shadow-card: 0 1px 2px rgba(23, 27, 31, 0.05);
+  --shadow-pop: 0 8px 24px -10px rgba(23, 27, 31, 0.18), 0 1px 2px rgba(23, 27, 31, 0.05);
+  --shadow-lg: 0 24px 56px -20px rgba(23, 27, 31, 0.28), 0 2px 6px rgba(23, 27, 31, 0.06);
+  --scrim: rgba(23, 27, 31, 0.42);
+  --ring: 0 0 0 2px var(--bg-1), 0 0 0 4px color-mix(in srgb, var(--accent) 55%, transparent);
+
+  /* Motion: quick, and it settles without bouncing. */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --spring: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Frame. */
+  --sidebar-w: 264px;
+  --topbar-h: 56px;
+  --tabbar-h: 60px;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  /* The same board at night: a near-black page, charcoal sheets, and the
+     gradient's orange for what stands out. */
+  --bg: #0e1012;
+  --tile: #17191c;
+  --bg-1: #202327;
+  --bg-2: #2a2e33;
+  --bg-3: #363b42;
+  --line: rgba(236, 240, 244, 0.08);
+  --line-2: rgba(236, 240, 244, 0.16);
+  --text: #f1f3f4;
+  --dim: #a9b0b7;
+  --faint: #858d95;
+  --accent: #e8794e;
+  --accent-deep: #f08e66;
+  --accent-soft: rgba(226, 129, 87, 0.16);
+  --accent-text: #f0926c;
+  --on-accent: #1a0f0a;
+  --known: #3ecf8e;
+  --learning: #f2b441;
+  --learning-text: #f2b441;
+  --unseen: #2c3137;
+  --danger: #f26d6d;
+  --gold: #e2b340;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-pop: 0 8px 24px -10px rgba(0, 0, 0, 0.7);
+  --shadow-lg: 0 24px 56px -20px rgba(0, 0, 0, 0.85);
+  --scrim: rgba(4, 5, 6, 0.66);
+  --ink-tile: #262a2f;
+}
+
+/* Subject colours. Set data-subj on any element to bring one into scope. */
+[data-subj='maths'] { --subj: #1971c2; }
+[data-subj='biology'] { --subj: #1a7f37; }
+[data-subj='chemistry'] { --subj: #0b7d74; }
+[data-subj='physics'] { --subj: #6741d9; }
+[data-subj='computer-science'] { --subj: #c2540a; }
+[data-subj='media-studies'] { --subj: #c2255c; }
+[data-subj='history'] { --subj: #8a6520; }
+[data-subj='english-literature'] { --subj: #c92a2a; }
+[data-subj='english-language'] { --subj: #0f7fa3; }
+[data-subj='business'] { --subj: #9a6200; }
+[data-subj='citizenship'] { --subj: #9c36b5; }
+[data-subj='religious-studies'] { --subj: #4a7a0c; }
+[data-subj='spanish'] { --subj: #b02a37; }
+
+[data-theme='dark'] [data-subj='maths'] { --subj: #4dabf7; }
+[data-theme='dark'] [data-subj='biology'] { --subj: #51cf66; }
+[data-theme='dark'] [data-subj='chemistry'] { --subj: #2bd4c0; }
+[data-theme='dark'] [data-subj='physics'] { --subj: #9775fa; }
+[data-theme='dark'] [data-subj='computer-science'] { --subj: #ff922b; }
+[data-theme='dark'] [data-subj='media-studies'] { --subj: #f06595; }
+[data-theme='dark'] [data-subj='history'] { --subj: #c9a15a; }
+[data-theme='dark'] [data-subj='english-literature'] { --subj: #ff6b6b; }
+[data-theme='dark'] [data-subj='english-language'] { --subj: #3bc9db; }
+[data-theme='dark'] [data-subj='business'] { --subj: #fab005; }
+[data-theme='dark'] [data-subj='citizenship'] { --subj: #cc5de8; }
+[data-theme='dark'] [data-subj='religious-studies'] { --subj: #a9e34b; }
+[data-theme='dark'] [data-subj='spanish'] { --subj: #ff8787; }

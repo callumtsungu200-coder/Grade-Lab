@@ -5,7 +5,6 @@ export default {
   id: "maths",
   name: "Mathematics",
   spec: "Edexcel 1MA1",
-  icon: "📐",
   onlyCode: "NA",
   onlyBadge: "",
   onlyFilterLabel: "",

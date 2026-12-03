@@ -3,10 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0b0b0e" />
+    <meta name="theme-color" content="#ffffff" />
     <title>Grade Lab — GCSE revision that works</title>
-    <meta name="description" content="Grade Lab is exam-board-specific GCSE revision across 12 subjects — flashcards, exam-style questions and auto-marked quizzes, with progress that follows you." />
+    <meta name="description" content="Grade Lab is exam-board-specific GCSE revision — flashcards, exam-style questions and auto-marked quizzes, with progress that follows you." />
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png" />
@@ -19,12 +20,52 @@
     <meta name="apple-mobile-web-app-title" content="Grade Lab" />
     <meta name="application-name" content="Grade Lab" />
 
+    <!-- Apply the saved appearance before first paint (see src/theme.ts). -->
+    <script>
+      (function () {
+        var pref = 'system'
+        try {
+          pref = (JSON.parse(localStorage.getItem('gradelab-settings-v1')) || {}).theme || 'system'
+        } catch (e) {}
+        var dark = pref === 'dark' || (pref !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light')
+      })()
+    </script>
+
+    <style>
+      .boot { position: fixed; inset: 0; display: grid; place-items: center; background: #ffffff; }
+      [data-theme='dark'] .boot { background: #0e1012; }
+      .boot-b { transform-box: fill-box; transform-origin: center; animation: boot-rise 1.2s ease-in-out infinite; }
+      @keyframes boot-rise { 50% { transform: translateY(-5px) scale(1.15); } }
+      @media (prefers-reduced-motion: reduce) { .boot-b { animation: none; } }
+    </style>
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Nunito:wght@900&display=swap" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot" role="status" aria-label="Loading Grade Lab">
+        <svg viewBox="0 0 96 96" width="76" height="76" aria-hidden="true">
+          <defs>
+            <linearGradient id="bootg" x1="4" y1="80" x2="92" y2="16" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#e0a690" /><stop offset="0.5" stop-color="#d3bfb8" /><stop offset="1" stop-color="#c4ccd3" />
+            </linearGradient>
+            <mask id="bootm" maskUnits="userSpaceOnUse" x="-10" y="-10" width="116" height="116">
+              <rect x="-10" y="-10" width="116" height="116" fill="#fff" />
+              <ellipse cx="49.5" cy="46" rx="43" ry="20.5" fill="#000" />
+            </mask>
+          </defs>
+          <rect width="96" height="96" rx="22" fill="#d55530" />
+          <g transform="rotate(-24 48 48)">
+            <ellipse cx="48" cy="48" rx="44" ry="25" fill="url(#bootg)" mask="url(#bootm)" />
+            <circle class="boot-b" cx="86" cy="38" r="6.5" fill="#c4ccd3" />
+          </g>
+          <path d="M62.9 35.6 A20 20 0 1 0 68 49 H51" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

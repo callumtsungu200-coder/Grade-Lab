@@ -1,0 +1,164 @@
+/* A subject's flashcards tab: how far along the subject is, the student's
+   own cards, then every topic as a card. Also the personal PPE mock list. */
+
+.topics { display: flex; flex-direction: column; gap: var(--space-6); }
+
+/* ------------------------------------------------------------ Overview */
+/* The tile that wears the gradient: how much of the subject you know, in ink
+   on the haze, and the ways in along the persimmon. Nothing small is written
+   on the dither itself: the counts and the buttons sit on white. The subject's
+   model stands in the corner. */
+.topics-overview { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-6); border-radius: var(--radius-tile); }
+.topics-overview-model { position: absolute; top: 14px; right: 26px; }
+.topics-summary { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); min-height: 96px; padding-right: 150px; }
+.topics-overview .figure { font-size: 46px; }
+.topics-overview .figure span { color: rgba(23, 27, 31, 0.74); }
+.topics-legend { display: flex; flex-wrap: wrap; gap: 2px var(--space-4); margin: 0; padding: 7px 14px; list-style: none; font-size: var(--fs-sm); color: var(--ink); background: #fff; border-radius: 18px; }
+.topics-legend li { white-space: nowrap; }
+/* The gradient is the same in both themes, so these are fixed, not tokens. */
+.topics-overview .dot.known { background: #15804f; }
+.topics-overview .dot.learning { background: #c98a12; }
+.topics-overview .dot.unseen { background: #c3cad1; }
+.topics-overview .meter { height: 6px; background: rgba(23, 27, 31, 0.16); }
+.topics-overview .meter-known { background: var(--ink); }
+.topics-overview .meter-learning { background: rgba(23, 27, 31, 0.45); }
+.topics-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+.topics-actions-gap { flex: 1; }
+.topics-overview .btn { height: 40px; color: var(--ink); background: #fff; border-color: transparent; }
+.topics-overview .btn:hover:not(:disabled) { background: #f3f5f6; border-color: transparent; }
+.topics-overview .btn.primary { color: #fff; background: var(--ink); }
+.topics-overview .btn.primary:hover:not(:disabled) { background: #000; }
+.mycards-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: var(--fw-medium);
+  color: #fff;
+  background: var(--ink);
+  border-radius: 9px;
+}
+
+/* ------------------------------------------------------------ My cards */
+.mycards { display: flex; flex-direction: column; gap: var(--space-3); }
+.mycards-empty { margin: 0; font-size: var(--fs-sm); color: var(--dim); }
+.mycards-list { max-height: 320px; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--line); }
+.mycard { display: flex; align-items: center; gap: var(--space-3); padding: 10px 0; }
+.mycard-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.mycard-q { font-size: var(--fs-base); font-weight: 550; overflow-wrap: anywhere; }
+.mycard-a { font-size: var(--fs-sm); color: var(--dim); overflow-wrap: anywhere; }
+.mycard-topic { margin-top: 2px; font-family: var(--font-mono); font-size: 11px; color: var(--faint); }
+.mycard-del:hover:not(:disabled) { color: var(--danger); background: color-mix(in srgb, var(--danger) 9%, var(--bg-1)); }
+
+/* -------------------------------------------------------------- Topics */
+.topic-groups { display: flex; flex-direction: column; gap: var(--space-6); }
+.group-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
+.group-title { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); letter-spacing: -0.012em; }
+.group-meta { font-family: var(--font-mono); font-size: 11px; color: var(--faint); white-space: nowrap; }
+.topic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: var(--space-3); }
+.topic-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 122px;
+  padding: var(--space-4);
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  background: var(--tile);
+  border: 0;
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  transition: box-shadow 0.15s;
+}
+.tc-top { display: flex; align-items: center; gap: var(--space-2); min-height: 20px; }
+/* The specification code, on a tab of the subject's colour. */
+.tc-code {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: var(--fw-medium);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--subj, var(--accent)) 68%, var(--text));
+  background: color-mix(in srgb, var(--subj, var(--accent)) 11%, var(--bg-1));
+  border-radius: 5px;
+}
+.tc-free { margin-left: auto; font-family: var(--font-mono); font-size: 10.5px; font-weight: var(--fw-medium); letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent-text); }
+.tc-lock { display: inline-flex; margin-left: auto; color: var(--faint); }
+.tc-done { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: auto; color: #fff; background: var(--known); border-radius: 50%; }
+.tc-free + .tc-done, .tc-lock + .tc-done { margin-left: 0; }
+.tc-name { margin-top: auto; font-size: var(--fs-base); font-weight: var(--fw-medium); letter-spacing: -0.01em; line-height: 1.35; }
+.tc-triple { font-size: 11px; color: var(--faint); }
+.tc-meta { font-family: var(--font-mono); font-size: 11px; color: var(--faint); }
+
+/* ------------------------------------------------- Add a card (dialog) */
+.addcard { text-align: left; }
+.modal-card.addcard .modal-title + .modal-text { margin: 6px 0 0; }
+.addcard-form { display: flex; flex-direction: column; gap: var(--space-4); margin-top: var(--space-5); }
+.addcard-field { display: flex; flex-direction: column; gap: 6px; }
+.dd { position: relative; }
+.dd-btn { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; cursor: pointer; }
+.dd-current { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dd-caret { flex: none; color: var(--faint); transition: transform 0.2s var(--ease); }
+.dd-caret.up { transform: rotate(180deg); }
+.dd-backdrop { position: fixed; inset: 0; z-index: 5; }
+.dd-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 6;
+  max-height: 240px;
+  padding: 4px;
+  overflow-y: auto;
+  background: var(--bg-1);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+.dd-opt { display: block; width: 100%; padding: 8px 10px; font: inherit; font-size: var(--fs-base); color: var(--text); text-align: left; background: none; border: 0; border-radius: var(--radius-md); cursor: pointer; }
+.dd-opt:hover { background: var(--bg-2); }
+.dd-opt.active { font-weight: var(--fw-semibold); color: var(--accent-text); background: var(--accent-soft); }
+
+/* ------------------------------------------ Personal PPE mock checklist */
+.mock { display: flex; flex-direction: column; gap: var(--space-4); max-width: 760px; }
+.mock-head { display: flex; flex-direction: column; gap: var(--space-3); margin-bottom: var(--space-2); }
+.mock-section { display: flex; flex-direction: column; gap: var(--space-3); }
+.mock-section-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); }
+.mock-section-title { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); letter-spacing: -0.012em; }
+.mock-points { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.mock-point { display: flex; align-items: flex-start; gap: 10px; font-size: var(--fs-base); line-height: 1.45; cursor: pointer; }
+.mock-point input { flex: none; width: 16px; height: 16px; margin: 3px 0 0; accent-color: var(--accent); cursor: pointer; }
+.mock-sub { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.mock-chip { padding: 2px 8px; font-size: var(--fs-xs); color: var(--dim); border: 1px solid var(--line-2); border-radius: var(--radius-full); }
+
+@media (hover: hover) {
+  .topic-card:hover { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--subj, var(--accent)) 55%, transparent); }
+}
+
+/* On a phone a topic is a compact strip: code and count on one line, the
+   name under it, the meter along the bottom. */
+@media (max-width: 560px) {
+  .topics { gap: var(--space-5); }
+  .topics-overview { padding: var(--space-5); }
+  .topics-overview-model { top: 12px; right: 12px; width: 92px; height: 92px; }
+  .topics-summary { min-height: 84px; padding-right: 100px; }
+  .topics-overview .figure { font-size: 38px; }
+  .topics-actions-gap { display: none; }
+  .topics-actions .btn { flex: 1 1 100%; height: 44px; }
+  .topics-actions .btn.ghost { flex: 1 1 0; }
+  .topic-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+  .topic-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'top meta' 'name name' 'meter meter'; gap: 6px var(--space-3); min-height: 0; padding: 12px var(--space-4); }
+  .tc-top { grid-area: top; }
+  .tc-name { grid-area: name; margin-top: 0; }
+  .tc-meta { grid-area: meta; align-self: center; }
+  .topic-card .meter { grid-area: meter; margin-top: 2px; }
+  .group-head { flex-wrap: wrap; gap: 2px var(--space-3); }
+}

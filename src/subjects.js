@@ -6,6 +6,7 @@ import computerScience from './data/computer-science.js'
 import mediaStudies from './data/media-studies.js'
 import history from './data/history.js'
 import englishLiterature from './data/english-literature.js'
+import englishLanguage from './data/english-language.js'
 import business from './data/business.js'
 import citizenship from './data/citizenship.js'
 import religiousStudies from './data/religious-studies.js'
@@ -21,6 +22,7 @@ const MODULES = [
   mediaStudies,
   history,
   englishLiterature,
+  englishLanguage,
   business,
   citizenship,
   religiousStudies,

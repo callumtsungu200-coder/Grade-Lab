@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from "react"
-import { motion } from "framer-motion"
+import { motion } from "motion/react"
 import Logo from "./Logo.jsx"
+import Dither from "../ui/Dither"
+import { IconArrowLeft } from "./icons"
 import { supabase } from "../supabaseClient.js"
 import { SUPPORT_EMAIL, TURNSTILE_SITE_KEY, isCaptchaEnabled } from "../supabaseConfig.js"
+import { TRIAL_DAYS } from "../trial"
 
 // Load the Cloudflare Turnstile script once, on demand.
 let turnstilePromise = null
@@ -22,9 +25,9 @@ function loadTurnstile() {
   return turnstilePromise
 }
 
-export default function AuthGate({ onDemo, recovery = false, onRecovered, onBack, backLabel = '← Back to home' }) {
+export default function AuthGate({ onDemo, recovery = false, onRecovered, onBack, backLabel = "Back to home", startMode = "login" }) {
   // modes: 'login' | 'signup' | 'reset' ; recovery prop shows the set-new-password form
-  const [mode, setMode] = useState("login")
+  const [mode, setMode] = useState(startMode)
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [firstName, setFirstName] = useState("")
@@ -43,6 +46,8 @@ export default function AuthGate({ onDemo, recovery = false, onRecovered, onBack
   }
 
   // Render the Turnstile widget once (skipped when disabled or during recovery).
+  // Its holder stays mounted while the form switches between log in, sign up
+  // and reset, so the check is never lost part-way through.
   useEffect(() => {
     if (!isCaptchaEnabled || recovery) return
     let cancelled = false
@@ -51,7 +56,7 @@ export default function AuthGate({ onDemo, recovery = false, onRecovered, onBack
         if (cancelled || !window.turnstile || !captchaRef.current || widgetIdRef.current !== null) return
         widgetIdRef.current = window.turnstile.render(captchaRef.current, {
           sitekey: TURNSTILE_SITE_KEY,
-          theme: "dark",
+          theme: document.documentElement.dataset.theme === "dark" ? "dark" : "light",
           callback: (token) => setCaptchaToken(token),
           "expired-callback": () => setCaptchaToken(""),
           "error-callback": () => setCaptchaToken(""),
@@ -62,6 +67,13 @@ export default function AuthGate({ onDemo, recovery = false, onRecovered, onBack
       })
     return () => {
       cancelled = true
+      // The holder is about to leave the page; let the next mount draw a new widget.
+      try {
+        if (window.turnstile && widgetIdRef.current !== null) window.turnstile.remove(widgetIdRef.current)
+      } catch {
+        /* ignore */
+      }
+      widgetIdRef.current = null
     }
   }, [recovery])
 
@@ -112,10 +124,10 @@ export default function AuthGate({ onDemo, recovery = false, onRecovered, onBack
         if (data.session) {
           // Email confirmation is off — the user is signed in immediately.
           // The auth listener in App takes over and shows the app.
-          setInfo("Account created! Signing you in…")
+          setInfo("Account created. Signing you in…")
         } else {
           // Email confirmation is on — they must confirm first.
-          setInfo("Almost there! Check your email and click the confirmation link, then come back and log in.")
+          setInfo("Almost there. Check your email and click the confirmation link, then come back and log in.")
           setMode("login")
           setPassword("")
         }
@@ -137,7 +149,7 @@ export default function AuthGate({ onDemo, recovery = false, onRecovered, onBack
     } catch (err) {
       const msg = err.message || "Something went wrong."
       if (/email not confirmed|confirm/i.test(msg)) {
-        setError("Please confirm your email first — click the link we sent you, then log in.")
+        setError("Please confirm your email first: click the link we sent you, then log in.")
       } else {
         setError(msg)
       }
@@ -164,49 +176,53 @@ export default function AuthGate({ onDemo, recovery = false, onRecovered, onBack
   const sub = recovery
     ? "Enter a new password for your account."
     : mode === "signup"
-      ? "Join Grade Lab and start saving your progress."
+      ? `Start your ${TRIAL_DAYS}-day free trial of everything. No card details needed.`
       : mode === "reset"
         ? "Enter your email and we'll send you a reset link."
         : "Log in to pick up right where you left off."
 
-  const cardClass =
-    "gate-card auth-card " +
-    (recovery || mode === "reset" ? "mode-reset" : mode === "signup" ? "mode-signup" : "mode-login")
+  const submitLabel = busy
+    ? "Please wait…"
+    : recovery
+      ? "Save new password"
+      : mode === "signup"
+        ? "Create account"
+        : mode === "reset"
+          ? "Send reset link"
+          : "Log in"
 
   return (
-    <div className="gate">
-      <div className="bg-glow" aria-hidden="true" />
-      <div className="bg-noise" aria-hidden="true" />
+    <div className="gate brandfill">
+      <Dither />
       <motion.div
-        className={cardClass}
-        key={recovery ? "recovery" : mode}
-        initial={{ opacity: 0, y: 20, scale: 0.97 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.4, ease: [0.2, 0.7, 0.2, 1] }}
+        className="gate-card"
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: [0.2, 0.8, 0.2, 1] }}
       >
         {onBack && !recovery && (
-          <button type="button" className="gate-back" onClick={onBack}>{backLabel}</button>
+          <button type="button" className="text-link gate-back" onClick={onBack}>
+            <IconArrowLeft size={14} /> {backLabel}
+          </button>
         )}
-        <div className="gate-brand"><Logo className="lg" /></div>
+        <div className="gate-brand"><Logo stacked /></div>
 
-        {/* Segmented Log in / Sign up switch — hidden during reset/recovery */}
+        {/* Log in / Sign up switch — hidden during reset and recovery */}
         {!recovery && mode !== "reset" && (
-          <div className="auth-tabs" role="tablist">
-            <button
-              type="button"
-              className={"auth-tab" + (mode === "login" ? " active" : "")}
-              onClick={() => setModeAndClear("login")}
-            >
-              Log in
-            </button>
-            <button
-              type="button"
-              className={"auth-tab" + (mode === "signup" ? " active" : "")}
-              onClick={() => setModeAndClear("signup")}
-            >
-              Sign up
-            </button>
-            <span className={"auth-tabs-thumb " + (mode === "signup" ? "right" : "left")} aria-hidden="true" />
+          <div className="seg gate-tabs" role="tablist" aria-label="Log in or sign up">
+            {[["login", "Log in"], ["signup", "Sign up"]].map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={mode === id}
+                className={"seg-item" + (mode === id ? " active" : "")}
+                onClick={() => setModeAndClear(id)}
+              >
+                {mode === id && <motion.span layoutId="gate-tab-pill" className="seg-pill" transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }} />}
+                <span className="seg-label">{label}</span>
+              </button>
+            ))}
           </div>
         )}
 
@@ -218,8 +234,9 @@ export default function AuthGate({ onDemo, recovery = false, onRecovered, onBack
             <div className="name-row">
               <input
                 type="text"
-                className="gate-input"
+                className="input"
                 placeholder="First name"
+                aria-label="First name"
                 value={firstName}
                 autoComplete="given-name"
                 required
@@ -227,8 +244,9 @@ export default function AuthGate({ onDemo, recovery = false, onRecovered, onBack
               />
               <input
                 type="text"
-                className="gate-input"
+                className="input"
                 placeholder="Last name"
+                aria-label="Last name"
                 value={lastName}
                 autoComplete="family-name"
                 required
@@ -240,8 +258,9 @@ export default function AuthGate({ onDemo, recovery = false, onRecovered, onBack
           {!recovery && (
             <input
               type="email"
-              className="gate-input"
+              className="input"
               placeholder="Email"
+              aria-label="Email"
               value={email}
               autoComplete="email"
               required
@@ -253,8 +272,9 @@ export default function AuthGate({ onDemo, recovery = false, onRecovered, onBack
             <div className="pw-wrap">
               <input
                 type={showPassword ? "text" : "password"}
-                className="gate-input"
+                className="input"
                 placeholder={recovery ? "New password" : "Password"}
+                aria-label={recovery ? "New password" : "Password"}
                 value={password}
                 autoComplete={mode === "login" ? "current-password" : "new-password"}
                 required
@@ -272,22 +292,15 @@ export default function AuthGate({ onDemo, recovery = false, onRecovered, onBack
             </div>
           )}
 
-          {isCaptchaEnabled && !recovery && (
-            <div className="cf-turnstile-holder" ref={captchaRef} />
-          )}
+          {isCaptchaEnabled && !recovery && <div className="cf-turnstile-holder" ref={captchaRef} />}
 
-          <motion.button type="submit" className="btn big primary" whileTap={{ scale: 0.99 }} disabled={busy}>
-            {busy
-              ? "Please wait…"
-              : recovery
-                ? "Save new password →"
-                : mode === "signup"
-                  ? "Create account →"
-                  : mode === "reset"
-                    ? "Send reset link →"
-                    : "Log in →"}
-          </motion.button>
+          <button type="submit" className="btn big primary" disabled={busy}>
+            {submitLabel}
+          </button>
         </form>
+
+        {error && <p className="form-error gate-msg" role="alert">{error}</p>}
+        {info && <p className="form-info gate-msg" role="status">{info}</p>}
 
         {!recovery && mode === "signup" && (
           <p className="gate-legal">
@@ -296,29 +309,22 @@ export default function AuthGate({ onDemo, recovery = false, onRecovered, onBack
           </p>
         )}
 
-        {error && <p className="gate-error">{error}</p>}
-        {info && <p className="gate-info">{info}</p>}
-
         {!recovery && mode === "login" && (
-          <p className="gate-switch">
-            <button className="gate-link" onClick={() => setModeAndClear("reset")}>
-              Forgot password?
-            </button>
-          </p>
+          <button type="button" className="text-link gate-switch" onClick={() => setModeAndClear("reset")}>
+            Forgot password?
+          </button>
         )}
 
         {!recovery && mode === "reset" && (
-          <p className="gate-switch">
-            <button className="gate-link" onClick={() => setModeAndClear("login")}>
-              ← Back to log in
-            </button>
-          </p>
+          <button type="button" className="text-link gate-switch" onClick={() => setModeAndClear("login")}>
+            <IconArrowLeft size={14} /> Back to log in
+          </button>
         )}
 
         {!recovery && mode !== "reset" && (
           <>
-            <p className="gate-or">or</p>
-            <button className="gate-demo" onClick={onDemo}>
+            <p className="gate-or"><span>or</span></p>
+            <button type="button" className="btn big gate-demo" onClick={onDemo}>
               Continue without an account
             </button>
           </>

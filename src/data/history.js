@@ -5,7 +5,6 @@ export default {
   id: "history",
   name: "History",
   spec: "Edexcel 1HI0",
-  icon: "🏛️",
   onlyCode: "NA",
   onlyBadge: "",
   onlyFilterLabel: "",

@@ -4,7 +4,8 @@ const KEY = "gradelab-settings-v1"
 
 const DEFAULTS = {
   deckCelebration: true, // show the cinematic celebration when a deck is finished
-  theme: "light", // 'light' | 'dark' — app-wide display
+  theme: "system", // 'system' | 'light' | 'dark' — see theme.ts
+  dailyGoalMinutes: 20, // daily study target shown on the dashboard
 }
 
 export function loadSettings() {

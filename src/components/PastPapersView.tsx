@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
+import Empty from './Empty'
+import { IconExam, IconPlus } from './icons'
 import type { Subject } from './Sidebar'
-import { fetchPapers, addPaper, deletePaper } from '../pastPapers'
+import { fetchBuiltIn, fetchPapers, addPaper, deletePaper } from '../pastPapers'
 import type { PastPaper, Tier } from '../pastPapers'
 import PaperViewer from './PaperViewer'
+import type { PaperDoc } from './PaperViewer'
 
 interface Props {
   subject: Subject
@@ -29,7 +32,7 @@ export default function PastPapersView({ subject, canPost }: Props) {
   const [tier, setTier] = useState<'all' | Tier>('all')
   const [adding, setAdding] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [viewer, setViewer] = useState<{ paper: PastPaper; kind: 'qp' | 'ms' } | null>(null)
+  const [viewer, setViewer] = useState<{ paper: PastPaper; kind: PaperDoc } | null>(null)
   const [form, setForm] = useState({
     year: String(new Date().getFullYear() - 1),
     series: 'June',
@@ -43,6 +46,15 @@ export default function PastPapersView({ subject, canPost }: Props) {
   useEffect(() => {
     let alive = true
     setLoading(true)
+    setPapers([])
+    // The built-in papers are on hand straight away, so a slow or missing
+    // connection never holds them back; anything the owner has posted joins
+    // them when the server answers.
+    fetchBuiltIn(subject.id).then((list) => {
+      if (!alive || list.length === 0) return
+      setPapers((current) => (current.length ? current : list))
+      setLoading(false)
+    })
     fetchPapers(subject.id).then((r) => {
       if (!alive) return
       setPapers(r.data)
@@ -55,6 +67,7 @@ export default function PastPapersView({ subject, canPost }: Props) {
   }, [subject.id])
 
   const hasTiers = papers.some((p) => p.tier)
+  const hasInserts = papers.some((p) => p.insert_url)
   const visible = useMemo(
     () => papers.filter((p) => tier === 'all' || (p.tier || '') === tier),
     [papers, tier],
@@ -107,32 +120,32 @@ export default function PastPapersView({ subject, canPost }: Props) {
   }
 
   return (
-    <div className="papers">
-      <div className="papers-head">
+    <div className="papers" data-subj={subject.id}>
+      <div className="page-head">
         <div>
-          <h2 className="papers-title">Past papers</h2>
-          <p className="papers-sub">
-            {subject.name} · {board} · official question papers and mark schemes, linked straight from the
-            exam board
+          <h2 className="page-title">Past papers</h2>
+          <p className="page-sub">
+            Official {board} question papers{hasInserts ? ', inserts' : ''} and mark schemes, opened straight from the
+            exam board.
           </p>
         </div>
         {canPost && (
           <button type="button" className="btn" onClick={() => setAdding((a) => !a)}>
-            {adding ? 'Cancel' : 'Add paper'}
+            {adding ? 'Cancel' : <><IconPlus size={14} /> Add paper</>}
           </button>
         )}
       </div>
 
       {canPost && adding && (
-        <form className="papers-form" onSubmit={submit}>
+        <form className="panel papers-form" onSubmit={submit}>
           <div className="papers-form-grid">
             <label className="pp-field">
-              <span className="pp-label">Year</span>
-              <input className="pp-input" type="number" min="2010" max="2100" value={form.year} onChange={set('year')} required />
+              <span className="eyebrow">Year</span>
+              <input className="input" type="number" min="2010" max="2100" value={form.year} onChange={set('year')} required />
             </label>
             <label className="pp-field">
-              <span className="pp-label">Series</span>
-              <select className="pp-input" value={form.series} onChange={set('series')}>
+              <span className="eyebrow">Series</span>
+              <select className="input" value={form.series} onChange={set('series')}>
                 {SERIES.map((s) => (
                   <option key={s} value={s}>
                     {s}
@@ -141,12 +154,12 @@ export default function PastPapersView({ subject, canPost }: Props) {
               </select>
             </label>
             <label className="pp-field">
-              <span className="pp-label">Paper</span>
-              <input className="pp-input" value={form.paper} onChange={set('paper')} placeholder="Paper 1" required />
+              <span className="eyebrow">Paper</span>
+              <input className="input" value={form.paper} onChange={set('paper')} placeholder="Paper 1" required />
             </label>
             <label className="pp-field">
-              <span className="pp-label">Tier</span>
-              <select className="pp-input" value={form.tier} onChange={set('tier')}>
+              <span className="eyebrow">Tier</span>
+              <select className="input" value={form.tier} onChange={set('tier')}>
                 {TIERS.map((t) => (
                   <option key={t.v} value={t.v}>
                     {t.label}
@@ -155,34 +168,35 @@ export default function PastPapersView({ subject, canPost }: Props) {
               </select>
             </label>
             <label className="pp-field pp-wide">
-              <span className="pp-label">Question paper link</span>
-              <input className="pp-input" type="url" value={form.qp_url} onChange={set('qp_url')} placeholder="https://…pdf" />
+              <span className="eyebrow">Question paper link</span>
+              <input className="input" type="url" value={form.qp_url} onChange={set('qp_url')} placeholder="https://…pdf" />
             </label>
             <label className="pp-field pp-wide">
-              <span className="pp-label">Mark scheme link</span>
-              <input className="pp-input" type="url" value={form.ms_url} onChange={set('ms_url')} placeholder="https://…pdf" />
+              <span className="eyebrow">Mark scheme link</span>
+              <input className="input" type="url" value={form.ms_url} onChange={set('ms_url')} placeholder="https://…pdf" />
             </label>
             <label className="pp-field pp-wide">
-              <span className="pp-label">Notes (optional)</span>
-              <input className="pp-input" value={form.notes} onChange={set('notes')} placeholder="e.g. Calculator paper" />
+              <span className="eyebrow">Notes (optional)</span>
+              <input className="input" value={form.notes} onChange={set('notes')} placeholder="e.g. Calculator paper" />
             </label>
           </div>
           <div className="papers-form-actions">
-            <button type="submit" className="btn big" disabled={saving}>
+            <button type="submit" className="btn primary" disabled={saving}>
               {saving ? 'Posting…' : 'Post paper'}
             </button>
-            <span className="papers-form-hint">Link to the exam board’s own PDFs — nothing is re-hosted.</span>
+            <span className="papers-note">Link to the exam board’s own PDFs. Nothing is re-hosted.</span>
           </div>
         </form>
       )}
 
       {hasTiers && (
-        <div className="papers-filters" role="tablist" aria-label="Tier">
+        <div className="chips" role="group" aria-label="Tier">
           {(['all', 'F', 'H'] as const).map((t) => (
             <button
               key={t}
               type="button"
               className={'chip' + (tier === t ? ' active' : '')}
+              aria-pressed={tier === t}
               onClick={() => setTier(t)}
             >
               {t === 'all' ? 'All tiers' : tierLabel(t)}
@@ -201,53 +215,61 @@ export default function PastPapersView({ subject, canPost }: Props) {
       )}
 
       {loading ? (
-        <p className="dash-empty">Loading…</p>
+        <p className="papers-loading" role="status">Loading papers…</p>
       ) : byYear.length === 0 ? (
-        <div className="papers-empty">
-          <p className="papers-empty-title">No past papers for {subject.name} yet.</p>
-          <p className="papers-empty-sub">
-            {canPost ? 'Post the first one with “Add paper”.' : 'They’ll appear here as soon as they’re posted.'}
-          </p>
+        <div className="panel">
+          <Empty title={`No past papers for ${subject.name} yet`}>
+            {canPost ? 'Post the first one with “Add paper”.' : 'They will appear here as soon as they are added.'}
+          </Empty>
         </div>
       ) : (
-        byYear.map(([year, list]) => (
-          <section key={year} className="papers-year" aria-label={String(year)}>
-            <h3 className="group-title">{year}</h3>
-            <ul className="papers-list">
-              {list.map((p) => (
-                <li key={p.id} className="paper-row">
-                  <div className="paper-main">
-                    <span className="paper-name">{p.paper}</span>
-                    {p.tier && <span className="paper-tier">{tierLabel(p.tier)}</span>}
-                    <span className="paper-series">
-                      {p.series} {p.year}
+        <div className="papers-years">
+          {byYear.map(([year, list]) => (
+            <section key={year} className="papers-year" aria-label={String(year)}>
+              <h3 className="papers-year-label">{year}</h3>
+              <ul className="panel flush papers-list">
+                {list.map((p) => (
+                  <li key={p.id} className="paper-row">
+                    <span className="paper-icon" aria-hidden="true">
+                      <IconExam size={16} />
                     </span>
-                    {p.seed && <span className="paper-official">Official</span>}
-                    {p.local && <span className="paper-local">This device</span>}
-                    {p.notes && <span className="paper-notes">{p.notes}</span>}
-                  </div>
-                  <div className="paper-links">
-                    {p.qp_url && (
-                      <button type="button" className="btn" onClick={() => setViewer({ paper: p, kind: 'qp' })}>
-                        Question paper
-                      </button>
-                    )}
-                    {p.ms_url && (
-                      <button type="button" className="btn ghost" onClick={() => setViewer({ paper: p, kind: 'ms' })}>
-                        Mark scheme
-                      </button>
-                    )}
-                    {canPost && !p.seed && (
-                      <button type="button" className="btn ghost paper-remove" onClick={() => remove(p)}>
-                        Remove
-                      </button>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))
+                    <div className="paper-main">
+                      <span className="paper-name">{p.paper}</span>
+                      <span className="paper-series">
+                        {p.series} {p.year}
+                      </span>
+                      {p.tier && <span className="tag">{tierLabel(p.tier)}</span>}
+                      {p.local && <span className="tag is-learning">This device</span>}
+                      {p.notes && <span className="paper-notes">{p.notes}</span>}
+                    </div>
+                    <div className="paper-links">
+                      {p.qp_url && (
+                        <button type="button" className="btn" onClick={() => setViewer({ paper: p, kind: 'qp' })}>
+                          Question paper
+                        </button>
+                      )}
+                      {p.insert_url && (
+                        <button type="button" className="btn" onClick={() => setViewer({ paper: p, kind: 'ins' })}>
+                          Insert
+                        </button>
+                      )}
+                      {p.ms_url && (
+                        <button type="button" className="btn ghost" onClick={() => setViewer({ paper: p, kind: 'ms' })}>
+                          Mark scheme
+                        </button>
+                      )}
+                      {canPost && !p.seed && (
+                        <button type="button" className="btn ghost danger" onClick={() => remove(p)}>
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
       )}
 
       {viewer && (

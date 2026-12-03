@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LADDER, dayNumber, dueCards, effectiveEntry, isDue, mergeSchedules, nextEntry } from './srs'
+import { LADDER, dayNumber, dueByDay, dueCards, effectiveEntry, isDue, mergeSchedules, nextEntry } from './srs'
 
 describe('dayNumber', () => {
   it('ignores the time of day', () => {
@@ -62,5 +62,26 @@ describe('mergeSchedules', () => {
       bio: { x: { step: 2, due: 15 }, y: { step: 3, due: 40 } },
       chem: { z: { step: 0, due: 5 } },
     })
+  })
+})
+
+describe('dueByDay', () => {
+  const cards = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }, { id: 'e' }]
+  const progress = { a: 'known', b: 'known', c: 'learning', d: 'known' }
+  const schedule = {
+    a: { step: 1, due: 98 }, // overdue
+    b: { step: 2, due: 100 }, // today
+    c: { step: 0, due: 101 }, // tomorrow
+    d: { step: 3, due: 110 }, // beyond the window
+  }
+
+  it('counts each card under the day it falls due, today first', () => {
+    expect(dueByDay(cards, progress, schedule, 90, 100, 7)).toEqual([2, 1, 0, 0, 0, 0, 0])
+  })
+  it('puts overdue cards under today and leaves out cards never studied', () => {
+    expect(dueByDay(cards, progress, schedule, 90, 100, 1)).toEqual([2])
+  })
+  it('agrees with dueCards about today', () => {
+    expect(dueByDay(cards, progress, schedule, 90, 100, 7)[0]).toBe(dueCards(cards, progress, schedule, 90, 100).length)
   })
 })

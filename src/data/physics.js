@@ -6,7 +6,6 @@ export default {
   id: "physics",
   name: "Physics",
   spec: "AQA 8463",
-  icon: "⚙️",
   onlyCode: "PO",
   onlyBadge: "Phys only",
   onlyFilterLabel: "Physics-only",

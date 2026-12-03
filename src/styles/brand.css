@@ -1,0 +1,35 @@
+/* The logo, Orbi the mascot and the illustrated icons. */
+
+/* ---------------------------------------------------------------- Logo */
+.brandlogo { display: inline-flex; align-items: center; gap: 9px; }
+/* The orbit runs through the brand gradient. On the mark's persimmon square
+   it cools from apricot to haze, so it stays seen; on the page it warms from
+   apricot to persimmon. */
+.brandlogo-mark { display: block; flex: none; width: 28px; height: auto; aspect-ratio: 1; --logo-a: var(--g3); --logo-b: var(--g2); --logo-c: var(--g1); }
+.brandlogo-word { font-family: var(--font-brand); font-size: 19px; font-weight: 900; letter-spacing: -0.02em; line-height: 1; color: var(--text); white-space: nowrap; }
+.brandlogo-word span { color: var(--accent-text); }
+.brandlogo-full { display: block; width: 168px; height: auto; overflow: visible; color: var(--text); --logo-a: var(--g3); --logo-b: var(--g4); --logo-c: var(--g5); }
+.lg-planet { transform-box: fill-box; transform-origin: center; }
+.live .lg-planet { animation: logo-bob 1.6s ease-in-out infinite; }
+@keyframes logo-bob { 50% { transform: translateY(-2.5px); } }
+
+/* ---------------------------------------------------------------- Orbi */
+/* Orbi is the gradient's orange. The ring is ink by day and haze by night;
+   the moon is haze, the cool end of the gradient. */
+.msc { flex: none; overflow: visible; --orbi-ring: var(--ink); --orbi-ring-far: #3d444b; --orbi-moon: var(--g1); --orbi-moon-lit: #eef2f5; --orbi-moon-shade: #93a0aa; }
+[data-theme='dark'] .msc { --orbi-ring: var(--g1); --orbi-ring-far: #8a949d; --orbi-moon: #e6ebef; --orbi-moon-lit: #ffffff; --orbi-moon-shade: #a9b4bd; }
+.msc-body { transform-box: fill-box; transform-origin: 50% 85%; animation: msc-bob 4.5s ease-in-out infinite; }
+.msc-shadow { fill: rgba(23, 27, 31, 0.12); transform-box: fill-box; transform-origin: center; animation: msc-shadow 4.5s ease-in-out infinite; }
+[data-theme='dark'] .msc-shadow { fill: rgba(0, 0, 0, 0.5); }
+.msc-eyes { transform-box: fill-box; transform-origin: center; animation: msc-blink 4.6s infinite; }
+.msc-star { transform-box: fill-box; transform-origin: center; animation: msc-twinkle 2.2s ease-in-out infinite; }
+/* A few happy hops, for when something has been finished. */
+.msc.celebrate .msc-body { animation: msc-hop 0.7s var(--ease) 3, msc-bob 4.5s ease-in-out 2.1s infinite; }
+@keyframes msc-bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-6px) rotate(2deg); } }
+@keyframes msc-shadow { 50% { transform: scaleX(0.84); opacity: 0.7; } }
+@keyframes msc-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes msc-twinkle { 0%, 100% { transform: scale(0.75) rotate(-8deg); } 50% { transform: scale(1.15) rotate(8deg); } }
+@keyframes msc-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-16px) rotate(4deg); } }
+
+/* --------------------------------------------------------------- Icons */
+.model { flex: none; overflow: visible; }

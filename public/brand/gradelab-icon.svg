@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="512" height="512">
+  <!-- Grade Lab icon: a drawn G in its orbit, with a planet. No fonts needed. -->
+  <defs>
+    <linearGradient id="orb" x1="4" y1="80" x2="92" y2="16" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#e0a690"/><stop offset="0.5" stop-color="#d3bfb8"/><stop offset="1" stop-color="#c4ccd3"/>
+    </linearGradient>
+    <mask id="cut" maskUnits="userSpaceOnUse" x="-10" y="-10" width="116" height="116">
+      <rect x="-10" y="-10" width="116" height="116" fill="#fff"/>
+      <ellipse cx="49.5" cy="46" rx="43" ry="20.5" fill="#000"/>
+      <path transform="rotate(24 48 48)" d="M62.9 35.6 A20 20 0 1 0 68 49 H51" fill="none" stroke="#000" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
+    </mask>
+  </defs>
+  <rect width="96" height="96" rx="22" fill="#d55530"/>
+  <g transform="rotate(-24 48 48)">
+    <ellipse cx="48" cy="48" rx="44" ry="25" fill="url(#orb)" mask="url(#cut)"/>
+    <circle cx="86" cy="38" r="6.5" fill="#c4ccd3"/>
+  </g>
+  <path d="M62.9 35.6 A20 20 0 1 0 68 49 H51" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,6 +1,7 @@
 import { Component, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { PastPaper } from '../pastPapers'
+import { IconArrowLeft, IconDownload, IconExternal, IconMinus, IconPlus } from './icons'
 
 /* In-app past-paper viewer.
 
@@ -13,7 +14,19 @@ import type { PastPaper } from '../pastPapers'
    and finally to an "open in a new tab" panel. Download uses the proxy's
    attachment mode when available, otherwise a blob of the loaded bytes. */
 
-type Kind = 'qp' | 'ms'
+/** The documents a paper can have: the question paper, its insert (the
+    source booklet some papers come with) and the mark scheme. */
+export type PaperDoc = 'qp' | 'ins' | 'ms'
+type Kind = PaperDoc
+
+const DOCS: { kind: Kind; label: string; loading: string }[] = [
+  { kind: 'qp', label: 'Question paper', loading: 'question paper' },
+  { kind: 'ins', label: 'Insert', loading: 'insert' },
+  { kind: 'ms', label: 'Mark scheme', loading: 'mark scheme' },
+]
+
+const urlOf = (paper: PastPaper, kind: Kind): string =>
+  (kind === 'qp' ? paper.qp_url : kind === 'ins' ? paper.insert_url : paper.ms_url) || ''
 type Status = 'loading' | 'ready' | 'iframe' | 'external' | 'error'
 type Source = 'proxy' | 'direct'
 
@@ -174,8 +187,9 @@ export interface PaperViewerProps {
 
 function PaperViewerInner({ paper, subjectName, initial, onClose }: PaperViewerProps) {
   const [kind, setKind] = useState<Kind>(initial)
-  const url = kind === 'qp' ? paper.qp_url : paper.ms_url
+  const url = urlOf(paper, kind)
   const name = fileName(paper, subjectName, kind)
+  const docs = DOCS.filter((d) => urlOf(paper, d.kind))
 
   const [status, setStatus] = useState<Status>('loading')
   const [doc, setDoc] = useState<PdfDoc | null>(null)
@@ -286,13 +300,12 @@ function PaperViewerInner({ paper, subjectName, initial, onClose }: PaperViewerP
 
   const downloadHref = source === 'proxy' ? proxyUrl(url, name, true) : blobUrl || url
   const canDownloadDirect = source === 'proxy' || !!blobUrl
-  const both = !!paper.qp_url && !!paper.ms_url
 
   return (
     <div className="pv" role="dialog" aria-modal="true" aria-label={`${subjectName} — ${paper.paper} — ${paper.series} ${paper.year}`}>
       <header className="pv-top">
         <button type="button" className="btn ghost pv-close" onClick={onClose}>
-          ← Back
+          <IconArrowLeft size={15} /> Back
         </button>
         <div className="pv-title">
           <span className="pv-title-main">
@@ -303,26 +316,20 @@ function PaperViewerInner({ paper, subjectName, initial, onClose }: PaperViewerP
             {subjectName} · {paper.board} · {paper.series} {paper.year}
           </span>
         </div>
-        {both && (
-          <div className="pv-seg" role="tablist" aria-label="Document">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={kind === 'qp'}
-              className={'pv-seg-btn' + (kind === 'qp' ? ' active' : '')}
-              onClick={() => setKind('qp')}
-            >
-              Question paper
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={kind === 'ms'}
-              className={'pv-seg-btn' + (kind === 'ms' ? ' active' : '')}
-              onClick={() => setKind('ms')}
-            >
-              Mark scheme
-            </button>
+        {docs.length > 1 && (
+          <div className="seg pv-docs" role="tablist" aria-label="Document">
+            {docs.map((d) => (
+              <button
+                key={d.kind}
+                type="button"
+                role="tab"
+                aria-selected={kind === d.kind}
+                className={'seg-item' + (kind === d.kind ? ' active' : '')}
+                onClick={() => setKind(d.kind)}
+              >
+                {d.label}
+              </button>
+            ))}
           </div>
         )}
         <div className="pv-tools">
@@ -330,30 +337,31 @@ function PaperViewerInner({ paper, subjectName, initial, onClose }: PaperViewerP
             <>
               <span className="pv-pages">{doc.numPages} pages</span>
               <button type="button" className="btn icon" onClick={() => setZoom((z) => Math.max(0.6, +(z - 0.2).toFixed(2)))} aria-label="Zoom out">
-                −
+                <IconMinus size={15} />
               </button>
-              <button type="button" className="btn icon pv-fit" onClick={() => setZoom(1)} aria-label="Fit to width">
+              <button type="button" className="btn pv-fit" onClick={() => setZoom(1)} aria-label="Fit to width">
                 Fit
               </button>
               <button type="button" className="btn icon" onClick={() => setZoom((z) => Math.min(2.4, +(z + 0.2).toFixed(2)))} aria-label="Zoom in">
-                +
+                <IconPlus size={15} />
               </button>
             </>
           )}
           {url && (
             <a
-              className="btn"
+              className="btn pv-download"
               href={downloadHref}
               download={canDownloadDirect ? name : undefined}
               target={canDownloadDirect ? undefined : '_blank'}
               rel="noreferrer noopener"
+              aria-label="Download"
             >
-              Download
+              <IconDownload size={15} /> <span className="pv-tool-label">Download</span>
             </a>
           )}
           {url && (
             <a className="btn ghost pv-open" href={url} target="_blank" rel="noreferrer noopener">
-              Open ↗
+              Open <IconExternal size={14} />
             </a>
           )}
         </div>
@@ -362,7 +370,7 @@ function PaperViewerInner({ paper, subjectName, initial, onClose }: PaperViewerP
       <div className={'pv-body' + (status === 'iframe' ? ' is-iframe' : '')} ref={body}>
         {status === 'loading' && (
           <div className="pv-status" role="status">
-            <span className="pv-spinner" aria-hidden="true" /> Loading {kind === 'qp' ? 'question paper' : 'mark scheme'}…
+            <span className="pv-spinner" aria-hidden="true" /> Loading {DOCS.find((d) => d.kind === kind)?.loading}…
           </div>
         )}
         {status === 'ready' && doc && width > 0 && (
@@ -385,7 +393,7 @@ function PaperViewerInner({ paper, subjectName, initial, onClose }: PaperViewerP
             </p>
             {url && (
               <a className="btn big" href={url} target="_blank" rel="noreferrer noopener">
-                Open in new tab ↗
+                Open in new tab <IconExternal size={16} />
               </a>
             )}
           </div>
@@ -408,12 +416,12 @@ class PaperViewer extends Component<PaperViewerProps, { failed: boolean }> {
   render(): ReactNode {
     if (!this.state.failed) return <PaperViewerInner {...this.props} />
     const { paper, initial, onClose } = this.props
-    const url = initial === 'qp' ? paper.qp_url : paper.ms_url
+    const url = urlOf(paper, initial)
     return (
       <div className="pv" role="dialog" aria-modal="true" aria-label="Paper viewer">
         <header className="pv-top">
           <button type="button" className="btn ghost pv-close" onClick={onClose}>
-            ← Back
+            <IconArrowLeft size={15} /> Back
           </button>
         </header>
         <div className="pv-body">
@@ -422,7 +430,7 @@ class PaperViewer extends Component<PaperViewerProps, { failed: boolean }> {
             <p className="pv-external-sub">Open the file in a new tab instead.</p>
             {url && (
               <a className="btn big" href={url} target="_blank" rel="noreferrer noopener">
-                Open in new tab ↗
+                Open in new tab <IconExternal size={16} />
               </a>
             )}
           </div>

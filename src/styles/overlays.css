@@ -1,0 +1,65 @@
+/* Things that float over the page: the search palette and toasts.
+   (Dialogs are a primitive; the paper viewer lives with past papers.) */
+
+/* -------------------------------------------------------------- Toast */
+.toast {
+  position: fixed;
+  right: 0;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  left: 0;
+  z-index: 40;
+  width: fit-content;
+  max-width: calc(100vw - 32px);
+  margin-inline: auto;
+  padding: 10px 16px;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--bg-1);
+  background: var(--text);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+/* ------------------------------------------------------ Search palette */
+.cmdk-overlay { position: fixed; inset: 0; z-index: 200; display: flex; align-items: flex-start; justify-content: center; padding: 14vh var(--space-4) var(--space-4); background: var(--scrim); }
+.cmdk {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 600px;
+  max-height: min(520px, 70vh);
+  overflow: hidden;
+  background: var(--bg-1);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  transform-origin: top center;
+}
+.cmdk-input-row { display: flex; align-items: center; gap: var(--space-3); padding: 0 var(--space-4); color: var(--faint); border-bottom: 1px solid var(--line); }
+.cmdk-input { flex: 1; min-width: 0; height: 50px; font: inherit; font-size: var(--fs-md); color: var(--text); background: none; border: 0; outline: none; }
+.cmdk-input:focus-visible { box-shadow: none; }
+.cmdk-input::placeholder { color: var(--faint); }
+.cmdk-list { flex: 1; min-height: 0; padding: var(--space-2); overflow-y: auto; overscroll-behavior: contain; scroll-padding: var(--space-2); }
+.cmdk-group { margin: 0; padding: var(--space-2) var(--space-2) 6px; font-family: var(--font-mono); font-size: 10.5px; font-weight: var(--fw-medium); letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
+.cmdk-item { display: flex; align-items: center; gap: var(--space-3); height: 38px; padding: 0 var(--space-2); font-size: var(--fs-base); border-radius: var(--radius-md); cursor: pointer; }
+.cmdk-item.active { background: var(--bg-2); }
+.cmdk-item-icon { display: grid; place-items: center; flex: none; width: 22px; color: var(--dim); }
+.cmdk-item-label { flex: 1; min-width: 0; font-weight: var(--fw-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmdk-item-hint { flex-shrink: 1; min-width: 0; font-size: var(--fs-xs); color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmdk-item-go { display: grid; place-items: center; color: var(--faint); }
+.cmdk-empty { margin: 0; padding: var(--space-8) var(--space-4); font-size: var(--fs-sm); color: var(--faint); text-align: center; }
+.cmdk-foot { display: flex; gap: var(--space-4); padding: var(--space-2) var(--space-4); font-size: 11px; color: var(--faint); border-top: 1px solid var(--line); }
+.cmdk-foot span { display: inline-flex; align-items: center; gap: 4px; }
+.cmdk-foot kbd { min-width: 18px; height: 18px; font-size: 10px; }
+.cmdk-foot .cmdk-brand { gap: 6px; margin-left: auto; font-weight: var(--fw-medium); color: var(--dim); }
+
+@media (max-width: 900px) {
+  /* Clear of the tab bar. */
+  .toast { bottom: calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-width: 640px) {
+  .cmdk-overlay { padding-top: var(--space-4); }
+  .cmdk { max-height: min(520px, 80vh); }
+  .cmdk-item { height: 44px; }
+  .cmdk-foot { display: none; }
+}

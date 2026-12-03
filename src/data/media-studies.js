@@ -6,7 +6,6 @@ export default {
   id: "media-studies",
   name: "Media Studies",
   spec: "Eduqas GCSE",
-  icon: "🎬",
   onlyCode: "NA",
   onlyBadge: "",
   onlyFilterLabel: "",

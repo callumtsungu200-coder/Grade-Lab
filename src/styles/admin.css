@@ -1,0 +1,44 @@
+/* The owner's dashboard: who has an account, who is paying, and the
+   controls to change access, edit details or remove an account. */
+
+.admin { min-height: 100vh; }
+.admin-inner { max-width: 1000px; margin: 0 auto; padding: var(--space-8) clamp(16px, 4vw, 40px) var(--space-16); }
+.admin-head-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.admin-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-3); margin-bottom: var(--space-5); }
+.admin-stat { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); }
+.admin-stat .figure { font-size: 26px; }
+.admin-search { margin-bottom: var(--space-4); }
+.admin-empty { margin: 0; padding: var(--space-8) 0; color: var(--dim); text-align: center; }
+.admin-note { margin: var(--space-4) 0 0; font-size: var(--fs-xs); color: var(--faint); }
+
+.admin-table-wrap { overflow-x: auto; }
+.admin-table { width: 100%; min-width: 640px; font-size: var(--fs-base); border-collapse: collapse; }
+.admin-table th { padding: 10px var(--space-4); font-family: var(--font-mono); font-size: 10.5px; font-weight: var(--fw-medium); letter-spacing: 0.06em; text-align: left; text-transform: uppercase; color: var(--faint); border-bottom: 1px solid var(--line); }
+.admin-table td { padding: 10px var(--space-4); border-bottom: 1px solid var(--line); }
+.admin-table tr:last-child td { border-bottom: 0; }
+.admin-email { color: var(--dim); overflow-wrap: anywhere; }
+.admin-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.access-pill { display: inline-flex; align-items: center; gap: var(--space-2); }
+.access-pill select { height: 32px; font-size: var(--fs-sm); }
+.access-pill.on select { color: var(--accent-text); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.saving-dot { font-size: var(--fs-xs); color: var(--faint); }
+.admin-actions-cell { text-align: right; white-space: nowrap; }
+.row-actions { display: flex; justify-content: flex-end; gap: 2px; }
+.admin-remove:hover:not(:disabled) { color: var(--danger); background: color-mix(in srgb, var(--danger) 9%, var(--bg-1)); }
+
+/* Edit and remove dialogs. */
+.admin-modal { display: flex; flex-direction: column; gap: var(--space-3); max-width: 440px; text-align: left; }
+.admin-field { display: flex; flex-direction: column; gap: 6px; }
+.del-target { display: flex; flex-direction: column; gap: 2px; margin: 0; }
+.del-target span { font-size: var(--fs-sm); color: var(--dim); overflow-wrap: anywhere; }
+.admin-modal-actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-2); }
+
+@media (max-width: 560px) {
+  /* Each account becomes a small card: label on the left, value on the right. */
+  .admin-table, .admin-table tbody, .admin-table tr { display: block; width: 100%; min-width: 0; }
+  .admin-table thead { display: none; }
+  .admin-table tr { padding: var(--space-2) 0; border-bottom: 1px solid var(--line); }
+  .admin-table tr:last-child { border-bottom: 0; }
+  .admin-table td { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: 6px var(--space-4); border: 0; }
+  .admin-table td::before { content: attr(data-label); font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
+}

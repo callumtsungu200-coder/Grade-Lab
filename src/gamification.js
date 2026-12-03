@@ -1,7 +1,7 @@
 /* Grade Lab gamification engine.
    Two tracks, both DERIVED from real study activity so they can't be faked:
    - XP  → drives your Level and lab-themed Rank; the leaderboard sorts by XP.
-   - Gradons (⚛️) → the spendable currency, earned alongside XP, spent in the Shop.
+   - Gems → the spendable currency, earned alongside XP, spent in the Shop.
 
    Everything is computed from the same localStorage progress the app already
    keeps (flashcards, exam self-marks, quiz results), plus a small "game" blob
@@ -11,7 +11,7 @@ import { SUBJECTS, SUBJECT_ORDER, flattenCards } from './subjects.js'
 import { questionSections } from './questions/index.js'
 
 // The spendable currency. Rename here to rebrand everywhere.
-export const CURRENCY = { name: 'Gems', one: 'Gem', icon: '💎' }
+export const CURRENCY = { name: 'Gems', one: 'Gem' }
 
 const GAME_KEY = 'gradelab-game-v1'
 const cardKey = (id) => `gcse-flashcards-${id}-v1`
@@ -159,11 +159,11 @@ export function xpForLevel(level) {
 }
 
 export const RANKS = [
-  { min: 1, name: 'Bronze Beaker', icon: '🥉' },
-  { min: 5, name: 'Silver Flask', icon: '🥈' },
-  { min: 10, name: 'Gold Burner', icon: '🥇' },
-  { min: 20, name: 'Platinum Prism', icon: '💎' },
-  { min: 30, name: 'Diamond Scholar', icon: '🔬' },
+  { min: 1, name: 'Bronze Beaker' },
+  { min: 5, name: 'Silver Flask' },
+  { min: 10, name: 'Gold Burner' },
+  { min: 20, name: 'Platinum Prism' },
+  { min: 30, name: 'Diamond Scholar' },
 ]
 export function rankForLevel(level) {
   let r = RANKS[0]
@@ -174,37 +174,37 @@ export function rankForLevel(level) {
 /* ---- Badges (achievements). Each test(stats, game) → boolean. ---- */
 
 export const BADGES = [
-  { id: 'first-spark', icon: '✨', name: 'First Spark', desc: 'Mark your first flashcard as known.', test: (s) => s.known >= 1 },
-  { id: 'quick-study', icon: '📚', name: 'Quick Study', desc: 'Know 25 flashcards.', test: (s) => s.known >= 25 },
-  { id: 'centurion', icon: '💯', name: 'Centurion', desc: 'Know 100 flashcards.', test: (s) => s.known >= 100 },
-  { id: 'card-shark', icon: '🦈', name: 'Card Shark', desc: 'Know 400 flashcards.', test: (s) => s.known >= 400 },
-  { id: 'scholar', icon: '🎓', name: 'Scholar', desc: 'Know 1000 flashcards.', test: (s) => s.known >= 1000 },
-  { id: 'exam-rookie', icon: '📝', name: 'Exam Rookie', desc: 'Attempt 10 exam questions.', test: (s) => s.examAttempted >= 10 },
-  { id: 'top-marks', icon: '🏆', name: 'Top Marks', desc: 'Get full marks on 50 exam questions.', test: (s) => s.examFull >= 50 },
-  { id: 'exam-boss', icon: '👑', name: 'Exam Boss', desc: 'Get full marks on 200 exam questions.', test: (s) => s.examFull >= 200 },
-  { id: 'quiz-novice', icon: '🧠', name: 'Quiz Novice', desc: 'Answer 10 quiz questions.', test: (s) => s.quizAnswered >= 10 },
-  { id: 'sharpshooter', icon: '🎯', name: 'Sharpshooter', desc: 'Score 100% on a quiz.', test: (s) => s.perfectQuizzes >= 1 },
-  { id: 'quiz-master', icon: '⚡', name: 'Quiz Master', desc: 'Answer 100 quiz questions correctly.', test: (s) => s.quizCorrect >= 100 },
-  { id: 'explorer', icon: '🧭', name: 'Explorer', desc: 'Learn cards in 3 different subjects.', test: (s) => s.subjectsWithKnown >= 3 },
-  { id: 'polymath', icon: '🌈', name: 'Polymath', desc: 'Learn cards in every subject.', test: (s) => s.subjectsTotal > 0 && s.subjectsWithKnown >= s.subjectsTotal },
-  { id: 'big-spender', icon: '🛍️', name: 'Big Spender', desc: 'Own 3 shop items.', test: (s) => s.itemsOwned >= 3 },
-  { id: 'high-roller', icon: '🤑', name: 'High Roller', desc: 'Own 8 shop items.', test: (s) => s.itemsOwned >= 8 },
+  { id: 'first-spark', name: 'First Spark', desc: 'Mark your first flashcard as known.', test: (s) => s.known >= 1 },
+  { id: 'quick-study', name: 'Quick Study', desc: 'Know 25 flashcards.', test: (s) => s.known >= 25 },
+  { id: 'centurion', name: 'Centurion', desc: 'Know 100 flashcards.', test: (s) => s.known >= 100 },
+  { id: 'card-shark', name: 'Card Shark', desc: 'Know 400 flashcards.', test: (s) => s.known >= 400 },
+  { id: 'scholar', name: 'Scholar', desc: 'Know 1000 flashcards.', test: (s) => s.known >= 1000 },
+  { id: 'exam-rookie', name: 'Exam Rookie', desc: 'Attempt 10 exam questions.', test: (s) => s.examAttempted >= 10 },
+  { id: 'top-marks', name: 'Top Marks', desc: 'Get full marks on 50 exam questions.', test: (s) => s.examFull >= 50 },
+  { id: 'exam-boss', name: 'Exam Boss', desc: 'Get full marks on 200 exam questions.', test: (s) => s.examFull >= 200 },
+  { id: 'quiz-novice', name: 'Quiz Novice', desc: 'Answer 10 quiz questions.', test: (s) => s.quizAnswered >= 10 },
+  { id: 'sharpshooter', name: 'Sharpshooter', desc: 'Score 100% on a quiz.', test: (s) => s.perfectQuizzes >= 1 },
+  { id: 'quiz-master', name: 'Quiz Master', desc: 'Answer 100 quiz questions correctly.', test: (s) => s.quizCorrect >= 100 },
+  { id: 'explorer', name: 'Explorer', desc: 'Learn cards in 3 different subjects.', test: (s) => s.subjectsWithKnown >= 3 },
+  { id: 'polymath', name: 'Polymath', desc: 'Learn cards in every subject.', test: (s) => s.subjectsTotal > 0 && s.subjectsWithKnown >= s.subjectsTotal },
+  { id: 'big-spender', name: 'Big Spender', desc: 'Own 3 shop items.', test: (s) => s.itemsOwned >= 3 },
+  { id: 'high-roller', name: 'High Roller', desc: 'Own 8 shop items.', test: (s) => s.itemsOwned >= 8 },
 ]
 
 /* ---- The Shop ---- */
 
 export const SHOP = [
-  // Avatars (value = emoji shown instead of your initial)
-  { id: 'av-owl', type: 'avatar', label: 'Wise Owl', value: '🦉', price: 150 },
-  { id: 'av-rocket', type: 'avatar', label: 'Rocket', value: '🚀', price: 150 },
-  { id: 'av-fox', type: 'avatar', label: 'Sly Fox', value: '🦊', price: 150 },
-  { id: 'av-chem', type: 'avatar', label: 'Chemist', value: '🧪', price: 200 },
-  { id: 'av-brain', type: 'avatar', label: 'Big Brain', value: '🧠', price: 250 },
-  { id: 'av-blaze', type: 'avatar', label: 'Blaze', value: '🔥', price: 300 },
-  { id: 'av-shark', type: 'avatar', label: 'Shark', value: '🦈', price: 300 },
-  { id: 'av-goat', type: 'avatar', label: 'The GOAT', value: '🐐', price: 500 },
-  { id: 'av-crown', type: 'avatar', label: 'Royalty', value: '👑', price: 700 },
-  { id: 'av-alien', type: 'avatar', label: 'Galaxy Brain', value: '👽', price: 800 },
+  // Avatars (value = the model shown instead of your initial; see src/models/avatars.tsx)
+  { id: 'av-owl', type: 'avatar', label: 'Wise Owl', value: 'owl', price: 150 },
+  { id: 'av-rocket', type: 'avatar', label: 'Rocket', value: 'rocket', price: 150 },
+  { id: 'av-fox', type: 'avatar', label: 'Sly Fox', value: 'fox', price: 150 },
+  { id: 'av-chem', type: 'avatar', label: 'Chemist', value: 'test-tube', price: 200 },
+  { id: 'av-brain', type: 'avatar', label: 'Big Brain', value: 'brain', price: 250 },
+  { id: 'av-blaze', type: 'avatar', label: 'Blaze', value: 'flame', price: 300 },
+  { id: 'av-shark', type: 'avatar', label: 'Shark', value: 'shark', price: 300 },
+  { id: 'av-goat', type: 'avatar', label: 'The GOAT', value: 'goat', price: 500 },
+  { id: 'av-crown', type: 'avatar', label: 'Royalty', value: 'crown', price: 700 },
+  { id: 'av-alien', type: 'avatar', label: 'Galaxy Brain', value: 'alien', price: 800 },
   // Titles (value = text shown under your name)
   { id: 'ti-scholar', type: 'title', label: 'The Scholar', value: 'The Scholar', price: 200 },
   { id: 'ti-nightowl', type: 'title', label: 'Night Owl', value: 'Night Owl', price: 200 },
@@ -221,9 +221,9 @@ export const SHOP = [
 ]
 
 export const SHOP_CATEGORIES = [
-  { type: 'avatar', label: 'Avatars', icon: '😎' },
-  { type: 'title', label: 'Titles', icon: '🏷️' },
-  { type: 'theme', label: 'Banners', icon: '🎨' },
+  { type: 'avatar', label: 'Avatars' },
+  { type: 'title', label: 'Titles' },
+  { type: 'theme', label: 'Banners' },
 ]
 
 export function shopItem(id) {

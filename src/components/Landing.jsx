@@ -1,91 +1,94 @@
-import { motion } from "framer-motion"
+import { motion } from "motion/react"
 import PhoneMock from "./PhoneMock.jsx"
 import Logo from "./Logo.jsx"
+import FlashWall from "./FlashWall.jsx"
+import Model from "../models"
+import Dither from "../ui/Dither"
+import { SUBJECTS, SUBJECT_ORDER, flattenCards } from "../subjects.js"
+import { questionSections } from "../questions/index.js"
+import { PRICE_MONTHLY, SUPPORT_EMAIL } from "../supabaseConfig.js"
+import { TRIAL_DAYS } from "../trial"
 
 const Brand = () => <Logo />
 
-const IconCards = (p) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" {...p}>
-    <rect x="3" y="7" width="13" height="14" rx="2" /><path d="M8 3h9a2 2 0 0 1 2 2v12" />
-  </svg>
-)
-const IconExam = (p) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" {...p}>
-    <path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z" /><path d="M14 2v6h6M8 13h8M8 17h5" />
-  </svg>
-)
-const IconQuiz = (p) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" {...p}>
-    <circle cx="12" cy="12" r="9" /><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 .9-1 1.7" /><path d="M12 16.5h.01" />
-  </svg>
-)
-const IconTrophy = (p) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" {...p}>
-    <path d="M7 4h10v4a5 5 0 0 1-10 0V4Z" /><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M9 20h6M12 15v5" />
-  </svg>
-)
-
 const FEATURES = [
-  { Icon: IconCards, title: "Flashcards with real depth", text: "4,700+ exam-board-specific cards, split into the same subtopics your spec uses — not vague summaries." },
-  { Icon: IconExam, title: "Exam questions, graded 4–9", text: "Thousands of exam-style questions organised by grade, each with a mark scheme and a model answer." },
-  { Icon: IconQuiz, title: "Auto-marked quizzes", text: "Quick multiple-choice quizzes on any topic, marked the moment you finish. Choose your length and go." },
+  { art: "cards", title: "Flashcards with real depth", text: "Exam-board-specific cards, split into the same subtopics your spec uses — not vague summaries." },
+  { art: "exam", title: "Exam questions, graded 4–9", text: "Thousands of exam-style questions organised by grade, each with a mark scheme and a model answer." },
+  { art: "quiz", title: "Auto-marked quizzes", text: "Mixed quiz rounds on any topic, marked the moment you answer. Choose your length and go." },
 ]
 const BOARDS = ["AQA", "Edexcel", "OCR", "Eduqas", "WJEC"]
+
+// Headline numbers, counted from the content itself and rounded down.
+const hundreds = (n) => `${(Math.floor(n / 100) * 100).toLocaleString()}+`
+const SUBJECT_COUNT = SUBJECT_ORDER.length
+const CARD_COUNT = hundreds(SUBJECT_ORDER.reduce((n, id) => n + flattenCards(SUBJECTS[id]).length, 0))
+const QUESTION_COUNT = hundreds(
+  SUBJECT_ORDER.reduce((n, id) => n + Object.values(questionSections(id)).reduce((m, list) => m + list.length, 0), 0),
+)
 
 const reveal = (d = 0) => ({
   initial: { opacity: 0, y: 26 },
   whileInView: { opacity: 1, y: 0 },
-  // amount:0.1 fires as soon as 10% of the element is on screen — more
-  // forgiving than a fixed negative margin, and stops the second stock
-  // image from getting stuck invisible if the viewport isn't tall enough.
+  // amount:0.1 fires as soon as 10% of the element is on screen.
   viewport: { once: true, amount: 0.1 },
   transition: { duration: 0.6, ease: [0.2, 0.7, 0.2, 1], delay: d },
 })
 
-export default function Landing({ onStart, onDemo }) {
-  // Dark-only — landing theme toggle retired to match the app.
+const rise = (d = 0) => ({
+  initial: { opacity: 0, y: 20 },
+  animate: { opacity: 1, y: 0 },
+  transition: { type: "spring", stiffness: 190, damping: 24, delay: d },
+})
+
+const go = (id) => (e) => {
+  e.preventDefault()
+  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" })
+}
+
+export default function Landing({ onStart, onSignup, onDemo }) {
+  const signup = onSignup || onStart
   return (
     <div className="nland">
-      <header className="nl-nav">
+      <header className="nl-nav nlx-nav">
         <Brand />
+        <nav className="nlx-pill" aria-label="Sections">
+          <a href="#nl-features" onClick={go("nl-features")}>Features</a>
+          <a href="#nl-app" onClick={go("nl-app")}>The app</a>
+          <a href="#nl-why" onClick={go("nl-why")}>Why it works</a>
+        </nav>
         <div className="nl-nav-right">
-          <button className="nl-link" onClick={onStart}>Log in</button>
-          <button className="nl-btn" onClick={onDemo}>Start free</button>
+          <button type="button" className="nl-link" onClick={onStart}>Log in</button>
+          <button type="button" className="nl-btn" onClick={signup}>Start free</button>
         </div>
       </header>
 
-      {/* Hero */}
-      <section className="nl-hero">
-        <div className="nl-hero-copy">
-          <motion.span className="nl-eyebrow" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>GCSE revision, done properly</motion.span>
-          <motion.h1 className="nl-h1" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.05 }}>
-            Everything you need to reach <em>grade 9</em>.
-          </motion.h1>
-          <motion.p className="nl-lead" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.12 }}>
-            Flashcards, exam-style questions and auto-marked quizzes across 12 GCSE subjects —
-            built around your exam board, with progress that follows you everywhere.
-          </motion.p>
-          <motion.div className="nl-cta" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.19 }}>
-            <button className="nl-btn lg" onClick={onDemo}>Start revising free</button>
-            <button className="nl-btn ghost lg" onClick={onStart}>I have an account</button>
-          </motion.div>
-          <motion.dl className="nl-stats" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.26 }}>
-            <div><dt>12</dt><dd>subjects</dd></div>
-            <div><dt>4,700+</dt><dd>flashcards</dd></div>
-            <div><dt>4,900+</dt><dd>exam questions</dd></div>
-          </motion.dl>
+      {/* Hero: the words on white, beside a drifting wall of real flashcards */}
+      <section className="nlx-hero">
+        <FlashWall />
+        <div className="nlx-hero-inner">
+          <div className="nlx-hero-copy">
+            <motion.span className="nl-eyebrow" {...rise(0)}>GCSE revision, done properly</motion.span>
+            <motion.h1 className="nl-h1" {...rise(0.06)}>
+              Everything you need to reach <em>grade 9</em>.
+            </motion.h1>
+            <motion.p className="nl-lead" {...rise(0.13)}>
+              Flashcards, exam-style questions and auto-marked quizzes across {SUBJECT_COUNT} GCSE subjects —
+              built around your exam board, with progress that follows you everywhere.
+            </motion.p>
+            <motion.div className="nl-cta" {...rise(0.2)}>
+              <button type="button" className="nl-btn lg" onClick={signup}>Start {TRIAL_DAYS}-day free trial</button>
+              <button type="button" className="nl-btn ghost lg" onClick={onDemo}>Look around as a guest</button>
+            </motion.div>
+            <motion.p className="nlx-note" {...rise(0.26)}>
+              Free for {TRIAL_DAYS} days, then {PRICE_MONTHLY} a month. No card details needed.
+            </motion.p>
+            <motion.dl className="nl-stats" {...rise(0.32)}>
+              <div><dt>{SUBJECT_COUNT}</dt><dd>subjects</dd></div>
+              <div><dt>{CARD_COUNT}</dt><dd>flashcards</dd></div>
+              <div><dt>{QUESTION_COUNT}</dt><dd>exam questions</dd></div>
+            </motion.dl>
+          </div>
         </div>
-
-        <motion.div className="nl-hero-stage" initial={{ opacity: 0, y: 46, rotate: -8 }} animate={{ opacity: 1, y: 0, rotate: -5 }} transition={{ duration: 0.9, ease: [0.2, 0.7, 0.2, 1], delay: 0.2 }}>
-
-          <div className="phone-float">
-            <PhoneMock screen="cards" />
-          </div>
-          <div className="nl-media-chip">
-            <span className="nl-chip-dot" />
-            <div><strong>Progress saved</strong><span>synced to your account</span></div>
-          </div>
-        </motion.div>
       </section>
 
       {/* Board strip */}
@@ -95,7 +98,7 @@ export default function Landing({ onStart, onDemo }) {
       </div>
 
       {/* Features */}
-      <section className="nl-section">
+      <section className="nl-section" id="nl-features">
         <motion.div className="nl-section-head" {...reveal()}>
           <h2>Three ways to learn each topic</h2>
           <p>Read it, test it, prove it — the same loop the best students use, for every subject.</p>
@@ -103,7 +106,7 @@ export default function Landing({ onStart, onDemo }) {
         <div className="nl-features">
           {FEATURES.map((f, i) => (
             <motion.div className="nl-feature" key={f.title} {...reveal(i * 0.08)}>
-              <span className="nl-feature-ic"><f.Icon width="24" /></span>
+              <Model name={f.art} size={68} className="nl-feature-art" />
               <h3>{f.title}</h3>
               <p>{f.text}</p>
             </motion.div>
@@ -112,7 +115,7 @@ export default function Landing({ onStart, onDemo }) {
       </section>
 
       {/* Screens showcase */}
-      <section className="nl-showcase">
+      <section className="nl-showcase" id="nl-app">
         <motion.div className="nl-section-head" {...reveal()}>
           <h2>See it in action</h2>
           <p>A focused, distraction-free app — the same on your phone and your laptop.</p>
@@ -125,13 +128,13 @@ export default function Landing({ onStart, onDemo }) {
             <PhoneMock screen="quiz" />
           </motion.div>
           <motion.div className="nl-screen c" initial={{ opacity: 0, y: 60, rotate: 10 }} whileInView={{ opacity: 1, y: 0, rotate: 7 }} viewport={{ once: true, margin: "-60px" }} transition={{ duration: 0.7, ease: [0.2, 0.7, 0.2, 1], delay: 0.2 }}>
-            <PhoneMock screen="profile" />
+            <PhoneMock screen="home" />
           </motion.div>
         </div>
       </section>
 
       {/* Split: make it yours */}
-      <section className="nl-split">
+      <section className="nl-split" id="nl-why">
         <motion.div className="nl-split-media" {...reveal()}>
           <img src="/img/student-bright.jpg" alt="A student revising at a laptop" loading="lazy" />
         </motion.div>
@@ -143,7 +146,7 @@ export default function Landing({ onStart, onDemo }) {
             <li>Filter to just what you don't know yet</li>
             <li>Everything saves automatically to your account</li>
           </ul>
-          <button className="nl-btn" onClick={onStart}>Create your free account</button>
+          <button type="button" className="nl-btn" onClick={signup}>Create your free account</button>
         </motion.div>
       </section>
 
@@ -153,9 +156,9 @@ export default function Landing({ onStart, onDemo }) {
           <img src="/img/student-focus.jpg" alt="A focused student studying with headphones" loading="lazy" />
         </motion.div>
         <motion.div className="nl-split-copy" {...reveal(0.1)}>
-          <span className="nl-feature-ic solo"><IconTrophy width="24" /></span>
+          <Model name="trophy" size={72} className="nl-feature-art" />
           <h2>Stay motivated, session after session</h2>
-          <p className="nl-lead sm">
+          <p className="nl-lead small">
             Earn XP and Gems as you study, climb from Bronze Beaker to Diamond Scholar,
             unlock badges and see where you rank against other students.
           </p>
@@ -164,10 +167,11 @@ export default function Landing({ onStart, onDemo }) {
       </section>
 
       {/* CTA */}
-      <section className="nl-final">
+      <section className="nl-final brandfill">
+        <Dither />
         <motion.h2 {...reveal()}>Start revising in under a minute.</motion.h2>
-        <motion.p {...reveal(0.06)}>Free to start. No card details needed.</motion.p>
-        <motion.div {...reveal(0.12)}><button className="nl-btn lg light" onClick={onDemo}>Start revising free</button></motion.div>
+        <motion.p {...reveal(0.06)}>Free for {TRIAL_DAYS} days, then {PRICE_MONTHLY} a month. No card details needed.</motion.p>
+        <motion.div {...reveal(0.12)}><button type="button" className="nl-btn lg ink" onClick={signup}>Start {TRIAL_DAYS}-day free trial</button></motion.div>
       </section>
 
       <footer className="nl-footer">
@@ -176,7 +180,7 @@ export default function Landing({ onStart, onDemo }) {
         <span className="nl-footer-links">
           <a href="./privacy.html">Privacy</a>
           <a href="./terms.html">Terms</a>
-          <a href="mailto:gradelab26@gmail.com">Contact</a>
+          <a href={`mailto:${SUPPORT_EMAIL}`}>Contact</a>
         </span>
       </footer>
     </div>

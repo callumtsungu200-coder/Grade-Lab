@@ -1,4 +1,5 @@
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion } from 'motion/react'
+import { toastMotion } from '../ui/motion'
 import { useEffect, useState } from 'react'
 
 export default function Toast({ toast }) {
@@ -7,7 +8,7 @@ export default function Toast({ toast }) {
   useEffect(() => {
     if (!toast) return
     setVisible(true)
-    const t = setTimeout(() => setVisible(false), 1600)
+    const t = setTimeout(() => setVisible(false), 2200)
     return () => clearTimeout(t)
   }, [toast])
 
@@ -16,10 +17,8 @@ export default function Toast({ toast }) {
       {visible && toast && (
         <motion.div
           className="toast"
-          initial={{ opacity: 0, y: 16, scale: 0.96 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 10, scale: 0.98 }}
-          transition={{ duration: 0.22, ease: [0.2, 0.7, 0.2, 1] }}
+          role="status"
+          {...toastMotion}
         >
           {toast.msg}
         </motion.div>

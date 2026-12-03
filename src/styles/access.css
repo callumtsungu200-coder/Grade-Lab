@@ -1,0 +1,88 @@
+/* Getting in and paying: the sign-in screen (and the password screen used
+   when accounts are switched off), the subscription dialog, and the dialog
+   shown when something is locked. */
+
+/* ------------------------------------------------- Sign-in / password */
+/* The sheet stands in front of the whole brand gradient (.brandfill, with
+   its dither), haze at the top and persimmon along the bottom. The same in
+   light and dark. */
+.gate {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--space-6) var(--space-4);
+}
+.gate-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 400px;
+  padding: var(--space-8) var(--space-8) var(--space-6);
+  text-align: center;
+  /* .brandfill writes in ink; the sheet goes back to the theme's own text. */
+  color: var(--text);
+  background: var(--bg-1);
+  border-radius: var(--radius-tile);
+  box-shadow: var(--shadow-lg);
+}
+.gate-back { position: absolute; top: 16px; left: 20px; }
+.gate-back:hover svg, .gate-switch:hover svg { transform: translateX(-2px); }
+.gate-brand { display: flex; justify-content: center; margin: var(--space-4) 0 var(--space-5); }
+.gate-brand .brandlogo-full { width: 190px; }
+.gate-tabs { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: var(--space-5); }
+.gate-tabs .seg-item { justify-content: center; height: 34px; }
+.gate-title { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -0.025em; }
+.gate-sub { margin: 6px 0 var(--space-5); font-size: var(--fs-md); color: var(--dim); }
+.gate-form { display: flex; flex-direction: column; gap: 10px; }
+.gate-form .input { height: 44px; }
+.gate-form .btn.big { margin-top: 4px; }
+.name-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pw-wrap { position: relative; }
+.pw-wrap .input { padding-right: 64px; }
+.pw-toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  height: 30px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 550;
+  color: var(--accent-text);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+.pw-toggle:hover { background: var(--accent-soft); }
+.cf-turnstile-holder { display: flex; justify-content: center; min-height: 65px; }
+.gate-msg { margin-top: var(--space-3); }
+.gate-legal { margin: var(--space-3) 0 0; font-size: var(--fs-xs); color: var(--faint); }
+.gate-legal a, .gate-support a, .plan-closed a, .paywall-foot a { color: var(--dim); text-decoration: underline; text-underline-offset: 3px; }
+.gate-switch { align-self: center; margin-top: var(--space-4); }
+.gate-or { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-5) 0 var(--space-3); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
+.gate-or::before, .gate-or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.gate-demo { width: 100%; }
+.gate-support { margin: var(--space-5) 0 0; font-size: var(--fs-xs); color: var(--faint); }
+
+/* ------------------------------------------------ Subscription dialog */
+.paywall { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); }
+.modal-card.paywall .modal-title + .modal-text { margin: 0; }
+.plan { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; margin: var(--space-2) 0; padding: var(--space-5); text-align: left; background: var(--tile); border-radius: var(--radius-xl); }
+.plan-points { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: var(--fs-base); color: var(--dim); }
+.plan-points li { display: flex; align-items: baseline; gap: 9px; }
+.plan-points li::before { content: ''; flex: none; width: 6px; height: 6px; background: var(--known); border-radius: 50%; transform: translateY(-2px); }
+.plan-closed { margin: 0; font-size: var(--fs-sm); color: var(--dim); }
+.paywall-foot { margin: var(--space-2) 0 0; font-size: var(--fs-xs); line-height: 1.7; color: var(--faint); }
+.paywall-foot .text-link { display: inline; font-size: inherit; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ----------------------------------------------------- Locked dialog */
+.unlock-actions { display: flex; flex-direction: column; gap: var(--space-2); width: 100%; margin-top: var(--space-2); }
+
+@media (max-width: 480px) {
+  .gate { padding: var(--space-4) var(--space-3); }
+  .gate-card { padding: var(--space-8) var(--space-5) var(--space-5); }
+}

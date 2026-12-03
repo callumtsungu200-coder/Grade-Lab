@@ -1,13 +1,13 @@
 {
   "name": "Grade Lab",
   "short_name": "Grade Lab",
-  "description": "GCSE revision that works — exam-board-specific flashcards, questions and auto-marked quizzes across 11 subjects.",
+  "description": "GCSE revision that works: exam-board-specific flashcards, quizzes and exam questions, with progress that follows you.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0b0b0e",
-  "theme_color": "#0b0b0e",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
   "categories": ["education", "productivity"],
   "icons": [
     {

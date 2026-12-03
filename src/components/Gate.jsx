@@ -1,7 +1,11 @@
 import { useState } from 'react'
-import { motion } from 'framer-motion'
+import { motion } from 'motion/react'
+import Logo from './Logo.jsx'
+import Dither from '../ui/Dither'
 import { checkPassword } from '../auth.js'
 
+/* The simple password screen, used only when Supabase accounts are not
+   configured. */
 export default function Gate({ onUnlock, onDemo }) {
   const [value, setValue] = useState('')
   const [error, setError] = useState(false)
@@ -17,24 +21,25 @@ export default function Gate({ onUnlock, onDemo }) {
   }
 
   return (
-    <div className="gate">
-      <div className="bg-glow" aria-hidden="true" />
-      <div className="bg-noise" aria-hidden="true" />
+    <div className="gate brandfill">
+      <Dither />
       <motion.div
         className="gate-card"
-        initial={{ opacity: 0, y: 20, scale: 0.97 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.4, ease: [0.2, 0.7, 0.2, 1] }}
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: [0.2, 0.8, 0.2, 1] }}
       >
-        <div className="gate-mark">🎴</div>
-        <h1 className="gate-title">GCSE Flashcards</h1>
-        <p className="gate-sub">Enter the password for full access, or explore a read-only demo.</p>
+        <div className="gate-brand"><Logo stacked /></div>
+        <h1 className="gate-title">Enter the password</h1>
+        <p className="gate-sub">It opens everything. Without it you can still look around a read-only demo.</p>
 
         <form onSubmit={submit} className="gate-form">
           <input
             type="password"
-            className={'gate-input' + (error ? ' err' : '')}
+            className={'input' + (error ? ' is-invalid' : '')}
             placeholder="Password"
+            aria-label="Password"
+            aria-invalid={error}
             value={value}
             autoFocus
             onChange={(e) => {
@@ -42,15 +47,14 @@ export default function Gate({ onUnlock, onDemo }) {
               setError(false)
             }}
           />
-          <motion.button type="submit" className="btn big primary" whileTap={{ scale: 0.99 }}>
-            Unlock →
-          </motion.button>
+          <button type="submit" className="btn big primary">Unlock</button>
         </form>
 
-        {error && <p className="gate-error">Incorrect password. Try again or explore the demo.</p>}
+        {error && <p className="form-error gate-msg" role="alert">That password isn&apos;t right. Try again, or look around the demo.</p>}
 
-        <button className="gate-demo" onClick={onDemo}>
-          Explore the demo (view only)
+        <p className="gate-or"><span>or</span></p>
+        <button type="button" className="btn big gate-demo" onClick={onDemo}>
+          Look around the demo
         </button>
       </motion.div>
     </div>

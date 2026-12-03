@@ -1,73 +1,36 @@
 import { useEffect, useMemo, useRef, useState } from "react"
-import { motion, AnimatePresence } from "framer-motion"
+import { motion, AnimatePresence } from "motion/react"
+import { Ring, Track } from "../ui/progress"
+import { AnimatedNumber } from "../ui/motion"
+import Confetti from "../ui/Confetti"
+import { IconCheck, IconClose, IconSoundOff, IconSoundOn, IconZap } from "./icons"
 import { buildQuiz, loadSeen, markSeen, clearSeen } from "../quiz.js"
+import { buildRound, isTypedCorrect } from "../rounds"
 import { quizReward } from "../gamification.js"
 import { sounds, haptic, isSoundOn, setSoundOn, unlockAudio } from "../sounds"
 
 const LENGTHS = [5, 10, 20, 30]
+const MODES = [
+  ["mixed", "Mixed"],
+  ["mc", "Multiple choice"],
+]
 
-/* ------------------------------------------------------------------ icons */
-const IconCheck = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="m5 12 5 5L20 7" />
-  </svg>
-)
-const IconX = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M6 6l12 12M18 6 6 18" />
-  </svg>
-)
-const IconBolt = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <path d="M13 2 3 14h7l-1 8 10-12h-7z" />
-  </svg>
-)
-const IconSound = ({ on }) => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M11 5 6 9H2v6h4l5 4z" />
-    {on ? (
-      <>
-        <path d="M15.5 8.5a5 5 0 0 1 0 7" />
-        <path d="M18.5 5.5a9 9 0 0 1 0 13" />
-      </>
-    ) : (
-      <path d="m22 9-6 6M16 9l6 6" />
-    )}
-  </svg>
-)
-
-/* Animates a number from 0 to `target` when `active` flips true. */
-function useCountUp(target, active, ms = 900) {
-  const [value, setValue] = useState(0)
-  useEffect(() => {
-    if (!active) {
-      setValue(0)
-      return
-    }
-    let raf = 0
-    const t0 = performance.now()
-    const tick = (now) => {
-      const p = Math.min(1, (now - t0) / ms)
-      const eased = 1 - Math.pow(1 - p, 3)
-      setValue(Math.round(target * eased))
-      if (p < 1) raf = requestAnimationFrame(tick)
-    }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [target, active, ms])
-  return value
-}
-
-export default function QuizView({ subject, cards, locked = false, onUnlock, onComplete, onGate }) {
+export default function QuizView({ subject, cards, onComplete, onGate }) {
   // phases: 'setup' | 'run' | 'results'
   const [phase, setPhase] = useState("setup")
   const [scope, setScope] = useState("all") // 'all' or a group name
+  const [mode, setMode] = useState("mixed") // 'mixed' question types | 'mc' only
   const [length, setLength] = useState(10)
   const [excludeSeen, setExcludeSeen] = useState(false)
   const [questions, setQuestions] = useState([])
   const [index, setIndex] = useState(0)
   const [answers, setAnswers] = useState([]) // { id, chosen, correct, isRight }
   const [picked, setPicked] = useState(null) // current selection (locks the question)
+  const [typed, setTyped] = useState("") // "type the answer" input
+  const [matchSel, setMatchSel] = useState(null) // match: selected question id
+  const [matchDone, setMatchDone] = useState([]) // match: ids of matched pairs
+  const [matchWrong, setMatchWrong] = useState(0) // match: wrong tries so far
+  const [matchMiss, setMatchMiss] = useState(null) // match: last wrong answer tapped
   const [soundOn, setSound] = useState(isSoundOn)
 
   const toggleSound = () => {
@@ -102,9 +65,22 @@ export default function QuizView({ subject, cards, locked = false, onUnlock, onC
     return poolForScope.filter((c) => seen.has(c.id)).length
   }, [poolForScope, subject.id, phase])
 
+  // Clear the per-question state before showing a question.
+  const resetQuestion = () => {
+    setPicked(null)
+    setTyped("")
+    setMatchSel(null)
+    setMatchDone([])
+    setMatchWrong(0)
+    setMatchMiss(null)
+  }
+
   const start = () => {
     const seen = excludeSeen ? loadSeen(subject.id) : null
-    const qs = buildQuiz(poolForScope, length, { excludeIds: seen })
+    const qs =
+      mode === "mixed"
+        ? buildRound(poolForScope, length, { excludeIds: seen })
+        : buildQuiz(poolForScope, length, { excludeIds: seen }).map((q) => ({ ...q, type: "mc", cardIds: [q.id] }))
     if (!qs.length) return
     const proceed = () => {
       unlockAudio()
@@ -112,7 +88,7 @@ export default function QuizView({ subject, cards, locked = false, onUnlock, onC
       setQuestions(qs)
       setAnswers([])
       setIndex(0)
-      setPicked(null)
+      resetQuestion()
       setPhase("run")
     }
     // Free plan: a quiz section is one "set"; "All topics" needs full access.
@@ -133,16 +109,25 @@ export default function QuizView({ subject, cards, locked = false, onUnlock, onC
     sounds.tap()
     setAnswers([])
     setIndex(0)
-    setPicked(null)
+    resetQuestion()
     setPhase("run")
   }
 
-  const choose = (option) => {
+  // Record the answer to the current question and lock it.
+  // `correct` is the text shown as the right answer in the review (null: none).
+  const answer = (chosen, isRight, correct) => {
     if (picked !== null) return
     const q = questions[index]
-    const isRight = option === q.correct
-    setPicked(option)
-    setAnswers((a) => [...a, { id: q.id, chosen: option, correct: q.correct, isRight, q: q.q }])
+    setPicked(chosen)
+    // What the review shows as the question. True-or-false needs the claim
+    // that was on screen, or "You said: False" means nothing afterwards.
+    const asked =
+      q.type === "match"
+        ? "Match each question to its answer"
+        : q.type === "tf"
+          ? `${q.q} True or false: “${q.shown}”`
+          : q.q
+    setAnswers((a) => [...a, { id: q.id, chosen, correct, isRight, q: asked }])
     if (isRight) sounds.correct()
     else {
       sounds.wrong()
@@ -150,32 +135,79 @@ export default function QuizView({ subject, cards, locked = false, onUnlock, onC
     }
   }
 
+  const choose = (option) => {
+    const q = questions[index]
+    answer(option, option === q.correct, q.correct)
+  }
+
+  const chooseTf = (saysTrue) => {
+    const q = questions[index]
+    answer(saysTrue ? "True" : "False", saysTrue === q.isTrue, q.isTrue ? "True" : `False — ${q.correct}`)
+  }
+
+  const submitTyped = (e) => {
+    e.preventDefault()
+    if (!typed.trim()) return
+    const q = questions[index]
+    answer(typed.trim(), isTypedCorrect(typed, q.correct), q.correct)
+  }
+
+  const pickMatchAnswer = (questionId, ans) => {
+    if (picked !== null || !questionId) return
+    const q = questions[index]
+    const pair = q.pairs.find((p) => p.id === questionId)
+    if (pair.a !== ans) {
+      setMatchWrong((n) => n + 1)
+      setMatchMiss(ans)
+      sounds.wrong()
+      haptic(30)
+      return
+    }
+    const done = [...matchDone, pair.id]
+    setMatchDone(done)
+    setMatchSel(null)
+    setMatchMiss(null)
+    if (done.length < q.pairs.length) sounds.tap()
+    else if (matchWrong === 0) answer("All matched first time", true, null)
+    else answer(`Matched with ${matchWrong} wrong ${matchWrong === 1 ? "try" : "tries"}`, false, null)
+  }
+
   const next = () => {
     if (index + 1 >= questions.length) {
-      markSeen(subject.id, questions.map((q) => q.id))
+      markSeen(subject.id, questions.flatMap((q) => q.cardIds))
       const correct = answers.filter((a) => a.isRight).length
       if (onComplete) onComplete(correct, answers.length)
       setPhase("results")
     } else {
-      setIndex((i) => i + 1)
-      setPicked(null)
+      // Not a functional update: the outgoing card's Next button stays
+      // clickable while it animates out, and a second click must not skip.
+      setIndex(index + 1)
+      resetQuestion()
     }
   }
 
-  // Keyboard: 1–4 / A–D pick an option, Enter or → moves on.
+  // Keyboard: 1–4 / A–D pick an option (T / F for true or false), Enter or →
+  // moves on. Typed answers submit through their form.
   useEffect(() => {
     if (phase !== "run") return
     const onKey = (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
+      // Typing in a field (the answer box, the command palette) is not a shortcut.
+      if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return
       const q = questions[index]
       if (!q) return
       if (picked === null) {
-        let i = -1
-        if (/^[1-4]$/.test(e.key)) i = Number(e.key) - 1
-        else if (/^[a-dA-D]$/.test(e.key)) i = e.key.toUpperCase().charCodeAt(0) - 65
-        if (i >= 0 && i < q.options.length) {
+        if (q.type === "mc") {
+          let i = -1
+          if (/^[1-4]$/.test(e.key)) i = Number(e.key) - 1
+          else if (/^[a-dA-D]$/.test(e.key)) i = e.key.toUpperCase().charCodeAt(0) - 65
+          if (i >= 0 && i < q.options.length) {
+            e.preventDefault()
+            choose(q.options[i])
+          }
+        } else if (q.type === "tf" && /^[tTfF]$/.test(e.key)) {
           e.preventDefault()
-          choose(q.options[i])
+          chooseTf(e.key.toLowerCase() === "t")
         }
       } else if (e.key === "Enter" || e.key === "ArrowRight") {
         e.preventDefault()
@@ -201,34 +233,17 @@ export default function QuizView({ subject, cards, locked = false, onUnlock, onC
     if (total > 0 && score === total) sounds.perfect()
     else sounds.complete()
   }, [phase, score, total])
-  const shownPct = useCountUp(pct, phase === "results")
-
-  if (locked) {
-    return (
-      <div className="quiz-lock">
-        <span className="lock-icon" aria-hidden="true">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="5" y="11" width="14" height="10" rx="2" />
-            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-          </svg>
-        </span>
-        <p className="lock-title">Quizzes are locked</p>
-        <p className="lock-sub">Unlock full access to test yourself with auto-marked multiple-choice quizzes.</p>
-        <button className="btn primary" onClick={() => onUnlock && onUnlock()}>Unlock full access →</button>
-      </div>
-    )
-  }
 
   const soundButton = (
     <button
       type="button"
-      className={"quiz-sound" + (soundOn ? "" : " off")}
+      className="icon-btn quiz-sound"
       onClick={toggleSound}
       aria-pressed={soundOn}
-      aria-label={soundOn ? "Sound on — turn off" : "Sound off — turn on"}
+      aria-label={soundOn ? "Sound is on. Turn it off" : "Sound is off. Turn it on"}
       title={soundOn ? "Sound on" : "Sound off"}
     >
-      <IconSound on={soundOn} />
+      {soundOn ? <IconSoundOn size={17} /> : <IconSoundOff size={17} />}
     </button>
   )
 
@@ -236,56 +251,84 @@ export default function QuizView({ subject, cards, locked = false, onUnlock, onC
   if (phase === "setup") {
     const available = poolForScope.length
     return (
-      <div className="quiz-setup">
-        <div className="quiz-head">
-          <div className="quiz-progress-row" style={{ display: "block" }}>
-            <h2 className="quiz-h">Quick quiz</h2>
+      <div className="quiz" data-subj={subject.id}>
+        <div className="page-head">
+          <div>
+            <h2 className="page-title">Quick quiz</h2>
+            <p className="page-sub">Auto-marked questions made from this subject&apos;s flashcards. Choose what to cover and go.</p>
           </div>
           {soundButton}
         </div>
-        <p className="quiz-sub">Multiple-choice questions, auto-marked. Pick your options and go.</p>
 
-        <label className="quiz-label">Topic</label>
-        <div className="quiz-chips">
-          <button className={"quiz-chip" + (scope === "all" ? " active" : "")} onClick={() => setScope("all")}>
-            All topics
-          </button>
-          {groups.list.map((g) => (
-            <button key={g} className={"quiz-chip" + (scope === g ? " active" : "")} onClick={() => setScope(g)}>
-              {g}
+        <div className="panel quiz-setup">
+          <div className="quiz-field">
+            <span className="eyebrow" id="quiz-topic">Topic</span>
+            <div className="chips" role="group" aria-labelledby="quiz-topic">
+              <button type="button" className={"chip" + (scope === "all" ? " active" : "")} aria-pressed={scope === "all"} onClick={() => setScope("all")}>
+                All topics
+              </button>
+              {groups.list.map((g) => (
+                <button type="button" key={g} className={"chip" + (scope === g ? " active" : "")} aria-pressed={scope === g} onClick={() => setScope(g)}>
+                  {g}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="quiz-field">
+            <span className="eyebrow" id="quiz-types">Question types</span>
+            <div className="seg" role="group" aria-labelledby="quiz-types">
+              {MODES.map(([id, label]) => (
+                <button type="button" key={id} className={"seg-item" + (mode === id ? " active" : "")} aria-pressed={mode === id} onClick={() => setMode(id)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            {mode === "mixed" && (
+              <p className="quiz-hint">Multiple choice, true or false, typing the answer and matching pairs.</p>
+            )}
+          </div>
+
+          <div className="quiz-field">
+            <span className="eyebrow" id="quiz-length">How many questions</span>
+            <div className="seg" role="group" aria-labelledby="quiz-length">
+              {LENGTHS.map((n) => (
+                <button
+                  type="button"
+                  key={n}
+                  className={"seg-item" + (length === n ? " active" : "")}
+                  aria-pressed={length === n}
+                  onClick={() => setLength(n)}
+                  disabled={available < 1}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <label className="check">
+            <input type="checkbox" checked={excludeSeen} onChange={(e) => setExcludeSeen(e.target.checked)} />
+            <span>Skip questions I&apos;ve already answered{seenCount > 0 ? ` (${seenCount} done)` : ""}</span>
+          </label>
+
+          <div className="quiz-start">
+            <button type="button" className="btn big primary" onClick={start} disabled={available < 1}>
+              Start quiz
             </button>
-          ))}
+            <p className="quiz-hint">
+              {available.toLocaleString()} {available === 1 ? "question" : "questions"} to draw from.
+              {seenCount > 0 && (
+                <>
+                  {" "}
+                  <button type="button" className="text-link" onClick={() => { clearSeen(subject.id); setPhase("setup") }}>
+                    Reset my answered history
+                  </button>
+                </>
+              )}
+            </p>
+          </div>
         </div>
-
-        <label className="quiz-label">How many questions?</label>
-        <div className="quiz-chips">
-          {LENGTHS.map((n) => (
-            <button
-              key={n}
-              className={"quiz-chip" + (length === n ? " active" : "")}
-              onClick={() => setLength(n)}
-              disabled={available < 1}
-            >
-              {n}
-            </button>
-          ))}
-        </div>
-
-        <label className="quiz-toggle">
-          <input type="checkbox" checked={excludeSeen} onChange={(e) => setExcludeSeen(e.target.checked)} />
-          <span>Skip questions I've already answered {seenCount > 0 && `(${seenCount} done)`}</span>
-        </label>
-
-        <p className="quiz-avail">{available} questions available in this topic.</p>
-
-        <button className="btn big primary" onClick={start} disabled={available < 1}>
-          Start quiz →
-        </button>
-        {seenCount > 0 && (
-          <button className="gate-link quiz-reset" onClick={() => { clearSeen(subject.id); setPhase("setup") }}>
-            Reset my answered history
-          </button>
-        )}
       </div>
     )
   }
@@ -294,14 +337,12 @@ export default function QuizView({ subject, cards, locked = false, onUnlock, onC
   if (phase === "results") {
     const reward = quizReward(score, total)
     const msg = reward.perfect
-      ? "Perfect score."
+      ? "Perfect score"
       : pct >= 80
-        ? "Excellent."
+        ? "Excellent"
         : pct >= 50
-          ? "Good effort — keep going."
-          : "Keep practising — you'll get there."
-    const R = 56
-    const C = 2 * Math.PI * R
+          ? "Good effort"
+          : "Keep practising"
     const band = pct >= 80 ? "high" : pct >= 50 ? "mid" : "low"
     let best = 0
     let run = 0
@@ -310,66 +351,73 @@ export default function QuizView({ subject, cards, locked = false, onUnlock, onC
       if (run > best) best = run
     })
     return (
-      <div className="quiz-results">
-        <div className="quiz-result-head">
-          <div className={"quiz-ring " + band} role="img" aria-label={`${pct} percent`}>
-            <svg viewBox="0 0 128 128">
-              <circle className="quiz-ring-track" cx="64" cy="64" r={R} />
-              <circle
-                className="quiz-ring-fill"
-                cx="64"
-                cy="64"
-                r={R}
-                strokeDasharray={C}
-                strokeDashoffset={C * (1 - shownPct / 100)}
-              />
-            </svg>
-            <div className="quiz-ring-center">
-              <span className="quiz-ring-pct">{shownPct}%</span>
+      <div className="quiz" data-subj={subject.id}>
+        {reward.perfect && <Confetti />}
+
+        <div className="panel quiz-result">
+          <div className="quiz-result-head">
+            <Ring value={pct / 100} size={124} stroke={10} label={`${pct} percent`} className={"quiz-ring " + band}>
+              <span className="quiz-ring-pct"><AnimatedNumber value={pct} />%</span>
               <span className="quiz-ring-sub">{score} / {total}</span>
+            </Ring>
+            <div className="quiz-result-copy">
+              <p className="eyebrow">Quiz complete</p>
+              <h2 className="quiz-result-title">{msg}</h2>
+              <p className="quiz-result-sub">
+                {score} of {total} right{best >= 3 ? `, with ${best} in a row at your best` : ""}.
+                {pct < 80 && total > score ? " The ones you missed are below." : ""}
+              </p>
             </div>
           </div>
-          <div className="quiz-result-copy">
-            <h2 className="quiz-h">Quiz complete</h2>
-            <p className="quiz-msg">{msg}{best >= 3 ? ` Best streak: ${best} in a row.` : ""}</p>
-          </div>
-        </div>
 
-        <div className="quiz-stats">
-          <div className="quiz-stat">
-            <span className="quiz-stat-val right">{score}</span>
-            <span className="quiz-stat-label">Correct</span>
-          </div>
-          <div className="quiz-stat">
-            <span className="quiz-stat-val wrong">{total - score}</span>
-            <span className="quiz-stat-label">Wrong</span>
-          </div>
-          <div className="quiz-stat">
-            <span className="quiz-stat-val xp">+{reward.xp}</span>
-            <span className="quiz-stat-label">XP · +{reward.c} Gems</span>
-          </div>
-        </div>
-
-        <div className="quiz-review">
-          {answers.map((a, i) => (
-            <div key={i} className={"quiz-review-item " + (a.isRight ? "right" : "wrong")}>
-              <p className="qr-q">{i + 1}. {a.q}</p>
-              {a.isRight ? (
-                <p className="qr-a right">✓ {a.chosen}</p>
-              ) : (
-                <>
-                  <p className="qr-a wrong">✗ Your answer: {a.chosen}</p>
-                  <p className="qr-a right">✓ Correct: {a.correct}</p>
-                </>
-              )}
+          <dl className="quiz-stats">
+            <div>
+              <dt>Correct</dt>
+              <dd className="is-right">{score}</dd>
             </div>
-          ))}
+            <div>
+              <dt>Wrong</dt>
+              <dd className={total - score > 0 ? "is-wrong" : ""}>{total - score}</dd>
+            </div>
+            <div>
+              <dt>Earned</dt>
+              <dd>+{reward.xp} XP <span>+{reward.c} gems</span></dd>
+            </div>
+          </dl>
+
+          <div className="quiz-result-actions">
+            <button type="button" className="btn big primary" onClick={() => { sounds.tap(); setPhase("setup") }}>New quiz</button>
+            <button type="button" className="btn big" onClick={retry}>Try these again</button>
+          </div>
         </div>
 
-        <div className="quiz-result-actions">
-          <button className="btn big primary" onClick={() => { sounds.tap(); setPhase("setup") }}>New quiz →</button>
-          <button className="btn" onClick={retry}>Try these again</button>
-        </div>
+        <section className="page-section">
+          <div className="section-head">
+            <h2>Your answers</h2>
+          </div>
+          <ul className="panel flush rows quiz-review">
+            {answers.map((a, i) => (
+              <li key={i} className={"quiz-review-item " + (a.isRight ? "is-right" : "is-wrong")}>
+                <span className="quiz-review-mark" aria-hidden="true">
+                  {a.isRight ? <IconCheck size={13} /> : <IconClose size={13} />}
+                </span>
+                <div className="quiz-review-text">
+                  <p className="qr-q">{a.q}</p>
+                  {a.isRight ? (
+                    <p className="qr-a">{a.chosen}</p>
+                  ) : a.correct === null ? (
+                    <p className="qr-a qr-yours">{a.chosen}</p>
+                  ) : (
+                    <>
+                      <p className="qr-a qr-yours">You said: {a.chosen}</p>
+                      <p className="qr-a qr-correct">Answer: {a.correct}</p>
+                    </>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
     )
   }
@@ -379,71 +427,175 @@ export default function QuizView({ subject, cards, locked = false, onUnlock, onC
   const scoreSoFar = answers.filter((a) => a.isRight).length
   let streak = 0
   for (let i = answers.length - 1; i >= 0 && answers[i].isRight; i--) streak++
+  const answered = picked !== null
+  const wasRight = answered && !!answers[index]?.isRight
+  // Match: the question being matched — the tapped one, else the first left.
+  const matchActive =
+    q.type !== "match"
+      ? null
+      : matchSel && !matchDone.includes(matchSel)
+        ? matchSel
+        : (q.pairs.find((p) => !matchDone.includes(p.id))?.id ?? null)
+
+  // One answer button: a key (A, B, T…), the text, and a tick or cross once marked.
+  const option = (key, label, text, state, onPick) => (
+    <button
+      type="button"
+      key={key}
+      className={"quiz-option" + (state ? " " + state : "")}
+      onClick={onPick}
+      disabled={answered}
+    >
+      <span className="quiz-opt-key" aria-hidden="true">{label}</span>
+      <span className="quiz-opt-text">{text}</span>
+      <span className="quiz-opt-mark" aria-hidden="true">
+        {state === "correct" ? <IconCheck size={16} /> : state === "incorrect" ? <IconClose size={16} /> : null}
+      </span>
+    </button>
+  )
+
   return (
-    <div className="quiz-run">
-      <div className="quiz-head">
-        <div className="quiz-progress-row">
-          <span>Question {index + 1} of {questions.length}</span>
-          <span className="quiz-score-so-far">Score: {scoreSoFar}</span>
-        </div>
+    <div className="quiz quiz-run" data-subj={subject.id}>
+      <div className="quiz-bar">
+        <span className="eyebrow">Question {index + 1} of {questions.length}</span>
+        <span className="quiz-score">{scoreSoFar} right</span>
         {soundButton}
       </div>
-      <div className="quiz-dots" aria-hidden="true">
-        {questions.map((_, i) => {
-          const a = answers[i]
-          const cls = a ? (a.isRight ? " right" : " wrong") : i === index ? " current" : ""
-          return <span key={i} className={"quiz-dot" + cls} />
-        })}
-      </div>
+      <Track
+        marks={questions.map((_, i) => (answers[i] ? (answers[i].isRight ? "is-right" : "is-wrong") : null))}
+        current={index}
+        label={`${scoreSoFar} right out of ${answers.length} answered`}
+      />
 
       <AnimatePresence mode="wait">
         <motion.div
           key={index}
-          className="quiz-qcard"
+          className="panel quiz-qcard"
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -10 }}
           transition={{ duration: 0.25 }}
         >
           <div className="quiz-meta">
-            {q.topicName && <span className="quiz-topic">{q.topicName}</span>}
+            {q.topicName && <span className="tag">{q.topicName}</span>}
             {streak >= 2 && (
               <span className="quiz-streak">
-                <IconBolt /> {streak} in a row
+                <IconZap size={12} /> {streak} in a row
               </span>
             )}
           </div>
-          <p className="quiz-question">{q.q}</p>
-          <div className="quiz-options">
-            {q.options.map((opt, i) => {
-              let cls = "quiz-option"
-              let mark = null
-              if (picked !== null) {
-                if (opt === q.correct) {
-                  cls += " correct just"
-                  mark = <IconCheck />
-                } else if (opt === picked) {
-                  cls += " incorrect just"
-                  mark = <IconX />
-                } else cls += " dim"
-              }
-              return (
-                <button key={i} className={cls} onClick={() => choose(opt)} disabled={picked !== null}>
-                  <span className="quiz-opt-key" aria-hidden="true">{String.fromCharCode(65 + i)}</span>
-                  <span className="quiz-opt-text">{opt}</span>
-                  <span className="quiz-opt-mark">{mark}</span>
-                </button>
-              )
-            })}
-          </div>
+          <p className="quiz-question">{q.type === "match" ? "Match each question to its answer" : q.q}</p>
 
-          {picked !== null && (
-            <button className="btn big primary quiz-next" onClick={next}>
-              {index + 1 >= questions.length ? "See results →" : "Next →"}
+          {q.type === "mc" && (
+            <div className="quiz-options">
+              {q.options.map((opt, i) =>
+                option(
+                  i,
+                  String.fromCharCode(65 + i),
+                  opt,
+                  !answered ? "" : opt === q.correct ? "correct" : opt === picked ? "incorrect" : "dim",
+                  () => choose(opt),
+                ),
+              )}
+            </div>
+          )}
+
+          {q.type === "tf" && (
+            <>
+              <div className="quiz-claim">
+                <span className="eyebrow">Is this the right answer?</span>
+                <p>{q.shown}</p>
+              </div>
+              <div className="quiz-options quiz-tf">
+                {[true, false].map((value) => {
+                  const label = value ? "True" : "False"
+                  return option(
+                    label,
+                    label[0],
+                    label,
+                    !answered ? "" : value === q.isTrue ? "correct" : picked === label ? "incorrect" : "dim",
+                    () => chooseTf(value),
+                  )
+                })}
+              </div>
+              {answered && !q.isTrue && <p className="quiz-reveal">The right answer: {q.correct}</p>}
+            </>
+          )}
+
+          {q.type === "type" && (
+            <>
+              <form className="quiz-type" onSubmit={submitTyped}>
+                <input
+                  className={"input quiz-input" + (answered ? (wasRight ? " correct" : " incorrect") : "")}
+                  value={typed}
+                  onChange={(e) => setTyped(e.target.value)}
+                  disabled={answered}
+                  placeholder="Type your answer"
+                  aria-label="Your answer"
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  autoFocus
+                />
+                {!answered && (
+                  <button type="submit" className="btn big primary" disabled={!typed.trim()}>
+                    Check
+                  </button>
+                )}
+              </form>
+              {answered && (
+                <p className={"quiz-reveal" + (wasRight ? " right" : "")}>
+                  {wasRight ? "Correct" : "The right answer"}: {q.correct}
+                </p>
+              )}
+            </>
+          )}
+
+          {q.type === "match" && (
+            <div className="quiz-match">
+              <div className="quiz-match-col">
+                {q.pairs.map((p) => {
+                  const done = matchDone.includes(p.id)
+                  const cls = done ? " correct" : p.id === matchActive ? " active" : ""
+                  return (
+                    <button type="button" key={p.id} className={"quiz-tile" + cls} onClick={() => setMatchSel(p.id)} disabled={done}>
+                      {p.q}
+                    </button>
+                  )
+                })}
+              </div>
+              <div className="quiz-match-col">
+                {q.answers.map((ans) => {
+                  const done = q.pairs.some((p) => p.a === ans && matchDone.includes(p.id))
+                  const cls = done ? " correct" : ans === matchMiss ? " incorrect" : ""
+                  return (
+                    <button
+                      type="button"
+                      key={ans}
+                      className={"quiz-tile" + cls}
+                      onClick={() => pickMatchAnswer(matchActive, ans)}
+                      disabled={done}
+                    >
+                      {ans}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
+          {answered && (
+            <button type="button" className="btn big primary quiz-next" onClick={next}>
+              {index + 1 >= questions.length ? "See results" : "Next question"}
             </button>
           )}
         </motion.div>
       </AnimatePresence>
+
+      <p className="quiz-keys">
+        {q.type === "mc" ? "Press 1 to 4 or A to D to answer" : q.type === "tf" ? "Press T or F to answer" : q.type === "type" ? "Press Enter to check" : "Tap a question, then its answer"}
+        <i>·</i>Enter for the next question
+      </p>
     </div>
   )
 }

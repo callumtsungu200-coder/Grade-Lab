@@ -4,7 +4,6 @@ export default {
   id: "chemistry",
   name: "Chemistry",
   spec: "AQA 8462",
-  icon: "⚗️",
   onlyCode: "CO",
   onlyBadge: "Chem only",
   onlyFilterLabel: "Chemistry-only",

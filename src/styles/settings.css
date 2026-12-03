@@ -1,0 +1,46 @@
+/* Settings: short sections, each a sheet of rows (label and explanation on
+   the left, the control on the right). */
+
+.settings { max-width: 720px; }
+.set-section + .set-section { margin-top: var(--space-8); }
+.set-title { margin: 0 0 var(--space-2); font-size: var(--fs-md); font-weight: var(--fw-semibold); letter-spacing: -0.012em; }
+.set-card { background: var(--tile); border-radius: var(--radius-xl); }
+
+.set-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3) var(--space-6); padding: var(--space-4) var(--space-5); }
+.set-row + .set-row { border-top: 1px solid var(--line); }
+.set-row.danger .set-row-title { color: var(--danger); }
+.set-row-text { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.set-row-title { font-size: var(--fs-base); font-weight: var(--fw-medium); }
+.set-row-detail { font-size: var(--fs-sm); color: var(--dim); overflow-wrap: anywhere; }
+.set-row-control { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+.set-inline { display: flex; gap: var(--space-2); }
+.set-input {
+  width: 200px;
+  max-width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: var(--fs-sm);
+  color: var(--text);
+  background: var(--bg-1);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-md);
+  transition: border-color 0.15s;
+}
+.set-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+/* On/off switch. */
+.toggle { position: relative; flex: none; width: 44px; height: 26px; padding: 0; background: var(--bg-3); border: 0; border-radius: var(--radius-full); cursor: pointer; transition: background-color 0.2s var(--ease); }
+.toggle.on { background: var(--accent); }
+.toggle-knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; background: #fff; border-radius: 50%; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); transition: transform 0.2s var(--ease); }
+.toggle.on .toggle-knob { transform: translateX(18px); }
+
+.set-about { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-8) 0 var(--space-4); text-align: center; }
+.set-about p { margin: 0; font-size: var(--fs-sm); color: var(--faint); }
+.set-about .brandlogo-full { width: 180px; }
+
+@media (max-width: 640px) {
+  .set-row { padding: var(--space-4); }
+  .set-inline { width: 100%; }
+  .set-input { flex: 1; width: auto; }
+}

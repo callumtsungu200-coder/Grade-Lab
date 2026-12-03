@@ -1,0 +1,217 @@
+/* The landing page, on white: nav, the hero (the words beside a tilted wall
+   of real flashcards that drifts), then features, the app in three phones,
+   two photo sections, a closing tile in the brand gradient and the footer. */
+
+.nland { min-height: 100vh; overflow-x: hidden; }
+
+/* ----------------------------------------------------- Nav and buttons */
+.nl-nav { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); max-width: 1160px; margin: 0 auto; padding: 22px clamp(18px, 4vw, 40px); }
+.nl-nav .brandlogo-mark, .nl-footer .brandlogo-mark { width: 38px; }
+.nl-nav .brandlogo-word { font-size: 22px; }
+.nl-nav-right { display: flex; align-items: center; gap: 10px; }
+.nlx-pill { position: absolute; top: 50%; left: 50%; display: flex; gap: 2px; padding: 4px; background: var(--tile); border-radius: var(--radius-full); transform: translate(-50%, -50%); }
+.nlx-pill a { padding: 7px 15px; font-size: 14px; font-weight: var(--fw-medium); color: var(--dim); text-decoration: none; border-radius: var(--radius-full); transition: background-color 0.18s, color 0.18s; }
+.nlx-pill a:hover { color: var(--text); background: var(--bg-1); }
+.nl-link { padding: 8px 10px; font: inherit; font-size: 15px; font-weight: var(--fw-semibold); color: var(--text); background: none; border: 0; border-radius: var(--radius-full); cursor: pointer; transition: color 0.15s; }
+.nl-link:hover { color: var(--accent-text); }
+.nl-btn {
+  padding: 10px 20px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: var(--fw-semibold);
+  letter-spacing: -0.005em;
+  color: var(--on-accent);
+  white-space: nowrap;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, transform 0.15s var(--ease);
+}
+.nl-btn:hover { background: var(--accent-deep); border-color: var(--accent-deep); }
+.nl-btn:active { transform: scale(0.98); }
+.nl-btn.lg { padding: 15px 28px; font-size: 16px; }
+.nl-btn.ghost { color: var(--text); background: var(--bg-1); border-color: var(--line-2); }
+.nl-btn.ghost:hover { background: var(--tile); border-color: var(--faint); }
+/* On the gradient: an ink button, the same in light and dark. */
+.nl-btn.ink { color: #fff; background: var(--ink); border-color: var(--ink); }
+.nl-btn.ink:hover { background: #000; border-color: #000; }
+
+/* ---------------------------------------------------------------- Hero */
+/* The words sit on white at the left. Behind and to the right runs the wall,
+   edge to edge of the window; it fades out before it reaches the words. */
+.nlx-hero { position: relative; display: flex; align-items: center; min-height: clamp(580px, 80vh, 760px); }
+.nlx-hero-inner { position: relative; z-index: 2; width: 100%; max-width: 1160px; margin: 0 auto; padding: clamp(28px, 5vw, 56px) clamp(18px, 4vw, 40px); pointer-events: none; }
+.nlx-hero-copy { display: flex; flex-direction: column; align-items: flex-start; max-width: min(35rem, 46vw); pointer-events: auto; }
+.nl-eyebrow { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 20px; padding: 6px 12px; font-family: var(--font-mono); font-size: 11.5px; font-weight: var(--fw-medium); letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-text); background: var(--accent-soft); border-radius: var(--radius-full); }
+.nl-h1 { margin: 0 0 20px; font-size: clamp(2.5rem, 5.4vw, 4.2rem); font-weight: 650; letter-spacing: -0.045em; line-height: 1.02; text-wrap: balance; }
+.nl-h1 em { font-style: normal; color: var(--accent-text); }
+.nl-lead { max-width: 31em; margin: 0 0 28px; font-size: clamp(1.02rem, 1.5vw, 1.16rem); line-height: 1.6; color: var(--dim); }
+.nl-lead.small { max-width: 30em; margin-bottom: 18px; font-size: 16px; }
+.nl-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+.nlx-note { margin: 0; font-size: 14px; color: var(--faint); }
+.nl-stats { display: flex; gap: clamp(20px, 3vw, 36px); margin: 30px 0 0; padding-top: 24px; border-top: 1px solid var(--line-2); }
+.nl-stats dt { font-size: 27px; font-weight: 650; letter-spacing: -0.035em; line-height: 1; font-variant-numeric: tabular-nums; }
+.nl-stats dd { margin: 6px 0 0; font-size: 13px; color: var(--dim); }
+
+/* The wall: flashcards in columns on one tilted sheet. A column holds its
+   cards twice, so sliding it by half its length loops without a seam; odd
+   and even columns run opposite ways. (Built in FlashWall.jsx.) */
+.wall {
+  position: absolute;
+  inset: 0 0 0 44%;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to right, transparent 8%, #000 34%), linear-gradient(to bottom, transparent 0, #000 13%, #000 85%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent 8%, #000 34%), linear-gradient(to bottom, transparent 0, #000 13%, #000 85%, transparent 100%);
+  mask-composite: intersect;
+  /* The faded edges fall between two pixels, and the browser can leave one
+     row or column of cards unmasked there: a hairline across the hero. So the
+     mask is not tiled, and the outermost two pixels of each faded edge, which
+     should be invisible anyway, are cut away. */
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  clip-path: inset(2px 0 2px 2px);
+}
+.wall-plane { position: absolute; top: 50%; left: 50%; display: flex; align-items: flex-start; gap: 16px; height: 940px; transform: translate(-50%, -50%) rotate(-12deg); }
+.wall-col { flex: none; width: 236px; animation: wall-drift var(--wall-dur, 80s) linear infinite; will-change: transform; }
+.wall-col:nth-child(even) { animation-direction: reverse; }
+@keyframes wall-drift { to { transform: translateY(-50%); } }
+.wall-card { display: flex; flex-direction: column; gap: 8px; min-height: 132px; margin-bottom: 16px; padding: 16px 16px 18px; color: var(--text); background: var(--bg-1); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 18px 36px -26px rgba(23, 27, 31, 0.34); }
+.wall-card-top { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: var(--fw-semibold); }
+.wall-card-top i { flex: none; width: 8px; height: 8px; background: var(--subj, var(--accent)); border-radius: 50%; }
+.wall-card-top span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wall-board { flex: none; margin-left: auto; padding: 2px 7px; font-family: var(--font-mono); font-size: 10px; font-weight: var(--fw-medium); color: var(--dim); background: var(--bg-2); border-radius: 5px; }
+.wall-label { margin: 6px 0 0; font-family: var(--font-mono); font-size: 10px; font-weight: var(--fw-medium); letter-spacing: 0.06em; text-transform: uppercase; color: color-mix(in srgb, var(--subj, var(--accent)) 82%, var(--text)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wall-text { margin: 0; font-size: 16px; font-weight: var(--fw-semibold); letter-spacing: -0.02em; line-height: 1.28; }
+/* The answer side is washed with the subject's colour, as it is in the app. */
+.wall-card.is-answer { background: color-mix(in srgb, var(--subj, var(--accent)) 8%, var(--bg-1)); border-color: color-mix(in srgb, var(--subj, var(--accent)) 28%, transparent); }
+.wall-card.is-answer .wall-text { font-size: 14.5px; font-weight: var(--fw-medium); letter-spacing: -0.01em; line-height: 1.45; }
+.wall-q { margin: 2px 0 0; font-size: 12px; line-height: 1.4; color: var(--dim); }
+/* A subject tile: its model, its name, its specification and card count. */
+.wall-tile { justify-content: space-between; gap: 22px; min-height: 196px; padding: 18px; color: var(--ink); border: 0; border-radius: var(--radius-tile); }
+.wall-tile.tone-haze { background: var(--g1); }
+.wall-tile.tone-shell { background: var(--g2); }
+.wall-tile.tone-apricot { background: var(--g3); }
+.wall-tile.tone-ink { color: #fff; background: var(--ink-tile); }
+.wall-tile-name { margin: 0; font-size: 23px; font-weight: 600; letter-spacing: -0.035em; line-height: 1.05; }
+.wall-tile-meta { margin: 7px 0 0; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.02em; opacity: 0.76; }
+
+/* --------------------------------------------- Boards, features, phones */
+.nl-boards { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3) 22px; max-width: 1160px; margin: 0 auto; padding: clamp(24px, 4vw, 40px) clamp(18px, 4vw, 40px) 20px; }
+.nl-boards > span { font-size: 13px; font-weight: var(--fw-semibold); color: var(--dim); }
+.nl-board-list, .nl-tags { display: flex; flex-wrap: wrap; gap: 9px; }
+.nl-board, .nl-tags span { padding: 7px 14px; font-size: 13.5px; font-weight: var(--fw-semibold); background: var(--tile); border-radius: var(--radius-full); }
+
+.nl-section, .nl-showcase { max-width: 1160px; margin: 0 auto; padding: clamp(40px, 7vw, 90px) clamp(18px, 4vw, 40px); }
+.nl-section-head { max-width: 640px; margin: 0 auto clamp(28px, 4vw, 48px); text-align: center; }
+.nl-section-head h2, .nl-split-copy h2, .nl-final h2 { margin: 0 0 12px; font-size: clamp(1.7rem, 3.6vw, 2.6rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1.12; }
+.nl-section-head p { margin: 0; font-size: 17px; line-height: 1.6; color: var(--dim); }
+.nl-features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.nl-feature { padding: 28px 24px; background: var(--tile); border-radius: var(--radius-tile); transition: transform 0.2s var(--ease); }
+.nl-feature-art { display: block; margin-bottom: 16px; }
+.nl-feature h3 { margin: 0 0 8px; font-size: 18px; font-weight: 700; letter-spacing: -0.015em; }
+.nl-feature p { margin: 0; font-size: 15.5px; line-height: 1.55; color: var(--dim); }
+
+.nl-screens { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: clamp(6px, 2vw, 30px); }
+.nl-screen.b { z-index: 2; }
+.nl-screen.a, .nl-screen.c { margin-bottom: 26px; }
+.phone { position: relative; width: 240px; padding: 9px; background: var(--ink); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 40px; box-shadow: var(--shadow-lg); }
+.phone-notch { position: absolute; top: 12px; left: 50%; z-index: 3; width: 84px; height: 18px; background: var(--ink); border-radius: 0 0 12px 12px; transform: translateX(-50%); }
+.phone-inner { overflow: hidden; background: var(--bg); border-radius: 32px; }
+/* A phone screen is the real app at a smaller scale. */
+.pm-screen { display: flex; flex-direction: column; gap: 11px; min-height: 440px; padding: 36px 13px 16px; font-size: 12px; text-align: left; }
+.pm-bar { display: flex; align-items: center; gap: 7px; font-size: 12.5px; }
+.pm-bar b { flex: 1; min-width: 0; font-weight: var(--fw-semibold); }
+.pm-bar .eyebrow { flex: 1; font-size: 9.5px; }
+.pm-bar .tag { height: 17px; font-size: 9px; }
+.pm-chip { width: 24px; height: 24px; }
+.pm-score { font-family: var(--font-mono); font-size: 10px; color: var(--dim); }
+.pm-screen .track { height: 9px; gap: 2px; }
+.pm-screen .track-seg { height: 4px; }
+.pm-screen .track-seg.current { height: 9px; }
+.pm-card { display: flex; flex-direction: column; justify-content: center; gap: 10px; min-height: 196px; padding: 18px 14px; text-align: center; background: var(--bg-1); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-card); }
+.pm-card .eyebrow { font-size: 9px; }
+.pm-q { margin: 0; font-size: 15px; font-weight: var(--fw-semibold); letter-spacing: -0.015em; line-height: 1.35; }
+.pm-q.left { font-size: 14px; }
+.pm-hint { font-size: 10px; color: var(--faint); }
+.pm-marks { display: flex; gap: 8px; }
+.pm-mark { flex: 1; padding: 10px 4px; font-size: 11px; font-weight: var(--fw-semibold); text-align: center; border: 1px solid; border-radius: 9px; }
+.pm-mark.learn { color: var(--learning-text); background: color-mix(in srgb, var(--learning) 9%, var(--bg-1)); border-color: color-mix(in srgb, var(--learning) 45%, transparent); }
+.pm-mark.know { color: #fff; background: var(--known); border-color: var(--known); }
+.pm-opts, .pm-rows { display: flex; flex-direction: column; gap: 7px; }
+.pm-opt { display: flex; align-items: center; gap: 8px; padding: 9px 10px; font-size: 11.5px; font-weight: var(--fw-medium); background: var(--bg-1); border: 1px solid var(--line-2); border-radius: 9px; }
+.pm-opt i { display: grid; place-items: center; flex: none; width: 18px; height: 18px; font-family: var(--font-mono); font-size: 9px; font-style: normal; color: var(--dim); background: var(--bg-2); border-radius: 5px; }
+.pm-opt svg { margin-left: auto; color: var(--known); }
+.pm-opt.correct { background: color-mix(in srgb, var(--known) 9%, var(--bg-1)); border-color: color-mix(in srgb, var(--known) 55%, transparent); }
+.pm-opt.correct i { color: #fff; background: var(--known); }
+.pm-welcome { display: flex; align-items: center; gap: 8px; font-size: 15px; letter-spacing: -0.02em; }
+.pm-next { display: flex; align-items: center; gap: 9px; padding: 11px; background: var(--bg-1); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-card); }
+.pm-next > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.pm-next .eyebrow { font-size: 8px; }
+.pm-next b { font-size: 12.5px; font-weight: var(--fw-semibold); }
+.pm-screen .meter { height: 4px; }
+.pm-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) 62px; align-items: center; gap: 8px; padding: 8px 10px; font-size: 11.5px; font-weight: var(--fw-medium); background: var(--bg-1); border: 1px solid var(--line); border-radius: 9px; }
+.pm-streak { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: auto; padding-top: 4px; font-size: 11.5px; font-weight: var(--fw-semibold); }
+
+/* ----------------------------------------------- Photo sections, close */
+.nl-split { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: clamp(28px, 5vw, 64px); max-width: 1160px; margin: 0 auto; padding: clamp(30px, 5vw, 60px) clamp(18px, 4vw, 40px); }
+.nl-split.reverse .nl-split-media { order: 2; }
+.nl-split-media img { display: block; width: 100%; height: clamp(300px, 40vw, 440px); object-fit: cover; border-radius: var(--radius-tile); }
+.nl-split-copy h2 { margin-bottom: 16px; font-size: clamp(1.6rem, 3.4vw, 2.4rem); }
+.nl-checks { display: grid; gap: 12px; margin: 0 0 24px; padding: 0; list-style: none; }
+.nl-checks li { position: relative; padding-left: 30px; font-size: 16px; }
+.nl-checks li::before { content: '✓'; position: absolute; top: 1px; left: 0; display: grid; place-items: center; width: 20px; height: 20px; font-size: 11.5px; font-weight: 800; color: var(--on-accent); background: var(--accent); border-radius: 50%; }
+/* The close: one big tile in the brand gradient (.brandfill), words in ink
+   on the haze and an ink button where it turns persimmon. */
+.nl-final { width: min(1240px, calc(100% - 2 * clamp(8px, 2vw, 24px))); margin: clamp(30px, 5vw, 60px) auto 0; padding: clamp(56px, 8vw, 96px) clamp(18px, 4vw, 40px) clamp(64px, 9vw, 112px); text-align: center; border-radius: clamp(28px, 4vw, 44px); }
+.nl-final h2 { font-size: clamp(1.9rem, 4.4vw, 3rem); }
+.nl-final p { margin: 0 0 30px; font-size: 17px; opacity: 0.84; }
+.nl-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-4); max-width: 1160px; margin: 0 auto; padding: 30px clamp(18px, 4vw, 40px); font-size: 13.5px; color: var(--dim); }
+.nl-footer-links { display: inline-flex; gap: var(--space-4); }
+.nl-footer-links a { color: inherit; text-decoration: none; }
+.nl-footer-links a:hover { color: var(--text); text-decoration: underline; }
+
+@media (hover: hover) {
+  .nl-feature:hover { transform: translateY(-2px); }
+}
+
+@media (max-width: 860px) {
+  .nlx-pill { display: none; }
+  .nl-features, .nl-split { grid-template-columns: minmax(0, 1fr); }
+  .nl-split.reverse .nl-split-media { order: 0; }
+  .nl-screen.a, .nl-screen.c { margin-bottom: 0; }
+}
+
+/* No room side by side: the words, then the wall as a band beneath them. */
+@media (max-width: 960px) {
+  .nlx-hero { flex-direction: column-reverse; align-items: stretch; min-height: 0; }
+  .nlx-hero-inner { padding-top: var(--space-5); padding-bottom: var(--space-2); }
+  .nlx-hero-copy { max-width: 36rem; }
+  .nl-lead { max-width: 34em; }
+  .wall {
+    position: relative;
+    inset: auto;
+    height: 380px;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 16%, #000 84%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 16%, #000 84%, transparent 100%);
+  }
+}
+
+@media (max-width: 520px) {
+  .nl-nav { padding-block: 16px; }
+  .nl-nav .brandlogo-mark { width: 32px; }
+  .nl-nav .brandlogo-word { font-size: 19px; }
+  .nl-cta { flex-direction: column; align-self: stretch; }
+  .nl-cta .nl-btn { width: 100%; }
+  .nl-stats { align-self: stretch; justify-content: space-between; gap: 12px; }
+  .nl-stats dt { font-size: 23px; }
+  /* A smaller sheet, so a phone still shows a wall and not two cards. */
+  .wall { height: 340px; }
+  .wall-plane { transform: translate(-50%, -50%) rotate(-12deg) scale(0.76); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wall-col { animation: none; }
+}

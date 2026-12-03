@@ -36,21 +36,16 @@ export const TURNSTILE_SITE_KEY = "0x4AAAAAAETJJUcyI4rVUhYr"
 
 export const isCaptchaEnabled = TURNSTILE_SITE_KEY.length > 10
 
-/* Your Stripe Payment Links (create them in the Stripe dashboard -> Payment Links).
-   Make TWO recurring prices on one product, then a link for each:
-     * Monthly £2.99  -> STRIPE_PAYMENT_LINK_MONTHLY
-     * Annual  £20    -> STRIPE_PAYMENT_LINK_ANNUAL
-   Live links look like "https://buy.stripe.com/xxxxxxxx" (no "test_"). */
-export const STRIPE_PAYMENT_LINK_MONTHLY = "https://buy.stripe.com/6oU28k0budyL3E57GR5Ne00"
-export const STRIPE_PAYMENT_LINK_ANNUAL = "https://buy.stripe.com/cNi14g3nGcuHa2t7GR5Ne01"
+/* Your Stripe Payment Link (create it in the Stripe dashboard -> Payment Links).
+   One recurring price on the product:
+     * Monthly 99p  -> STRIPE_PAYMENT_LINK_MONTHLY
+   Live links look like "https://buy.stripe.com/xxxxxxxx" (no "test_").
+   Left empty until the 99p link exists, so nobody is sent to the old £2.99
+   checkout under a 99p label. The paywall says payments aren't set up yet. */
+export const STRIPE_PAYMENT_LINK_MONTHLY = ""
 
-/* Prices shown on the paywall (keep in sync with the Stripe prices above). */
-export const PRICE_MONTHLY = "£2.99"
-export const PRICE_ANNUAL = "£19.99"
-export const ANNUAL_SAVING = "£16"
-
-/* Back-compat: some code still imports the single link. */
-export const STRIPE_PAYMENT_LINK = STRIPE_PAYMENT_LINK_MONTHLY
+/* Price shown on the paywall (keep in sync with the Stripe price above). */
+export const PRICE_MONTHLY = "99p"
 
 /* Stripe Customer Portal link — customers use this to cancel or manage their
    subscription themselves (Stripe -> Settings -> Billing -> Customer portal). */

@@ -7,7 +7,6 @@ export default {
   id: "spanish",
   name: "Spanish",
   spec: "AQA 8692",
-  icon: "🇪🇸",
   onlyCode: "NA",
   onlyBadge: "",
   onlyFilterLabel: "",

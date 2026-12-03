@@ -4,7 +4,6 @@ export default {
   id: "english-literature",
   name: "English Literature",
   spec: "AQA 8702",
-  icon: "📖",
   onlyCode: "NA",
   onlyBadge: "",
   onlyFilterLabel: "",

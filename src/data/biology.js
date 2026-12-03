@@ -5,7 +5,6 @@ export default {
   id: 'biology',
   name: 'Biology',
   spec: 'AQA 8461',
-  icon: '🧬',
   onlyCode: 'BO',
   onlyBadge: 'Bio only',
   onlyFilterLabel: 'Biology-only',

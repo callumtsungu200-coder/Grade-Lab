@@ -1,0 +1,409 @@
+/* Primitives: the small set of parts every screen is built from.
+   Buttons and controls, labels, surfaces, lists, progress indicators,
+   empty states and dialogs. Screens should reach for these first. */
+
+/* ------------------------------------------------------------- Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  font-size: 13.5px;
+  font-weight: 550;
+  letter-spacing: -0.005em;
+  line-height: 1;
+  color: var(--text);
+  white-space: nowrap;
+  text-decoration: none;
+  background: var(--bg-1);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.15s var(--ease), opacity 0.15s;
+}
+.btn:hover:not(:disabled) { border-color: var(--faint); }
+.btn:active:not(:disabled) { transform: scale(0.98); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.btn.primary { color: var(--on-accent); background: var(--accent); border-color: transparent; }
+.btn.primary:hover:not(:disabled) { background: var(--accent-deep); border-color: transparent; }
+.btn.ghost { color: var(--dim); background: transparent; border-color: transparent; }
+.btn.ghost:hover:not(:disabled) { color: var(--text); background: var(--bg-2); border-color: transparent; }
+.btn.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 35%, transparent); }
+.btn.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 8%, var(--bg-1)); border-color: var(--danger); }
+/* Ink: the strong second button, black on a light tile. */
+.btn.ink { color: var(--bg-1); background: var(--text); border-color: transparent; }
+.btn.ink:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 86%, var(--bg-1)); border-color: transparent; }
+.btn.big { height: 48px; padding: 0 22px; font-size: 15px; }
+.btn.icon { width: 36px; padding: 0; }
+
+.icon-btn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: var(--dim);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s, transform 0.15s var(--ease);
+}
+.icon-btn:hover:not(:disabled) { color: var(--text); background: var(--bg-2); }
+.icon-btn:active:not(:disabled) { transform: scale(0.94); }
+.icon-btn:disabled { opacity: 0.3; cursor: default; }
+
+.text-link,
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--dim);
+  text-decoration: none;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.text-link:hover, .link-btn:hover { color: var(--text); }
+.text-link svg { transition: transform 0.2s var(--ease); }
+.text-link:hover svg { transform: translateX(2px); }
+
+/* -------------------------------------------------------------- Labels */
+.eyebrow {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: var(--fw-medium);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.tag,
+.due-pill {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 20px;
+  padding: 0 6px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: var(--fw-medium);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--dim);
+  background: var(--bg-2);
+  border-radius: 5px;
+}
+.due-pill, .tag.is-accent { color: var(--accent-text); background: var(--accent-soft); }
+.tag.is-known, .tag.is-full { color: var(--known); background: color-mix(in srgb, var(--known) 12%, var(--bg-1)); }
+.tag.is-learning, .tag.is-part, .tag.is-warn { color: var(--learning-text); background: color-mix(in srgb, var(--learning) 13%, var(--bg-1)); }
+.tag.is-none { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, var(--bg-1)); }
+.quiet { color: var(--faint); }
+/* The key to every progress bar: a dot in the colour of what it counts. */
+.dot { display: inline-block; width: 7px; height: 7px; margin-right: 6px; vertical-align: 1px; border-radius: 50%; }
+.dot.known { background: var(--known); }
+.dot.learning { background: var(--learning); }
+.dot.unseen { background: var(--unseen); }
+.figure { margin: 0; font-size: 34px; font-weight: 650; letter-spacing: -0.04em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.figure span { font-size: var(--fs-base); font-weight: var(--fw-regular); letter-spacing: -0.006em; color: var(--dim); }
+
+/* ------------------------------------------------------------ Controls */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  height: 32px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--dim);
+  white-space: nowrap;
+  background: var(--bg-1);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.15s var(--ease);
+}
+.chip:hover:not(:disabled) { color: var(--text); border-color: var(--faint); }
+.chip:active:not(:disabled) { transform: scale(0.97); }
+.chip.active, .chip.active:hover:not(:disabled) { color: var(--bg-1); background: var(--text); border-color: var(--text); }
+.chip:disabled { opacity: 0.45; cursor: default; }
+
+.seg { display: inline-flex; gap: 2px; padding: 3px; background: var(--bg-2); border-radius: var(--radius-full); }
+.seg-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 13px;
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--dim);
+  white-space: nowrap;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: color 0.15s, background-color 0.15s;
+}
+.seg-item:hover { color: var(--text); }
+.seg-item.active { color: var(--text); background: var(--bg-1); box-shadow: 0 0 0 1px var(--line), var(--shadow-card); }
+/* When the highlight slides (a .seg-pill inside the active item) the item itself stays clear. */
+.seg-item.active:has(.seg-pill) { background: none; box-shadow: none; }
+.seg-pill { position: absolute; inset: 0; border-radius: var(--radius-full); background: var(--bg-1); box-shadow: 0 0 0 1px var(--line), var(--shadow-card); }
+.seg-label { position: relative; }
+
+.input {
+  display: block;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: var(--fs-md);
+  color: var(--text);
+  background: var(--bg-1);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-md);
+  transition: border-color 0.15s;
+}
+.input::placeholder { color: var(--faint); }
+.input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.input.is-invalid { border-color: var(--danger); }
+select.input { cursor: pointer; }
+/* What a form says back: something went wrong, or it worked. */
+.form-error, .form-info { margin: 0; font-size: var(--fs-sm); font-weight: var(--fw-medium); }
+.form-error { color: var(--danger); }
+.form-info { color: var(--known); }
+
+.check { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--dim); cursor: pointer; }
+.check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+
+.avatar,
+.avatar-btn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  font-size: 13px;
+  font-weight: var(--fw-semibold);
+  line-height: 1;
+  color: var(--on-accent);
+  background: var(--accent);
+  border: 0;
+  border-radius: 50%;
+}
+/* An avatar bought in the shop is a model, on a quiet ground of its own. */
+.avatar.has-model, .avatar-btn.has-model { background: var(--bg-2); }
+.avatar-btn { cursor: pointer; transition: transform 0.15s var(--ease); }
+.avatar-btn:active { transform: scale(0.94); }
+
+/* ------------------------------------------------------------ Surfaces */
+/* A sheet laid on the white page: flat, soft grey, no outline. What stands
+   on a sheet (fields, buttons, wells) is white. */
+.panel {
+  padding: var(--space-5);
+  background: var(--tile);
+  border-radius: var(--radius-xl);
+}
+.panel.flush { padding: 0; overflow: hidden; }
+
+/* A tile: the big rounded sheet a board is laid out in. */
+.tile { position: relative; display: flex; flex-direction: column; min-width: 0; padding: var(--space-6); background: var(--tile); border-radius: var(--radius-tile); }
+.tile-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.tile-title { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.04em; line-height: 1.02; }
+.tile-sub { margin: var(--space-3) 0 0; font-size: var(--fs-sm); color: var(--dim); }
+.tile-sub i { margin: 0 6px; font-style: normal; opacity: 0.5; }
+.tile-pill { display: inline-flex; align-items: center; flex: none; height: 28px; padding: 0 12px; font-size: 12.5px; font-weight: var(--fw-medium); white-space: nowrap; background: var(--bg-1); border: 1px solid var(--line-2); border-radius: var(--radius-full); }
+.tile-figure { margin: 6px 0 0; font-size: 40px; font-weight: 600; letter-spacing: -0.05em; line-height: 1; font-variant-numeric: tabular-nums; }
+.tile-figure span { font-size: var(--fs-base); font-weight: var(--fw-regular); letter-spacing: -0.006em; opacity: 0.72; }
+
+/* The brand fill: persimmon haze, haze at the top warming to persimmon along
+   the bottom edge. Put a <Dither /> (src/ui/Dither.tsx) first inside and it
+   redraws the gradient as an 8×8 Bayer dither; the smooth gradient here is
+   what shows until then. Text on it is ink, in light and dark alike; near
+   the bottom edge use a solid white or ink button rather than small text. */
+.brandfill {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--ink);
+  background-color: var(--g2);
+  background-image: linear-gradient(to bottom, var(--g1) 0%, var(--g2) 38%, var(--g3) 64%, var(--g4) 84%, var(--g5) 100%);
+}
+.dither { position: absolute; top: 0; left: 0; z-index: -1; max-width: none; image-rendering: crisp-edges; image-rendering: pixelated; pointer-events: none; }
+
+.page { display: flex; flex-direction: column; gap: var(--space-8); }
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-6); }
+.page > .page-head { margin-bottom: 0; }
+.page-title { margin: 0; font-size: 26px; font-weight: 650; letter-spacing: -0.03em; line-height: 1.15; }
+.page-sub { max-width: 62ch; margin: 6px 0 0; font-size: var(--fs-md); color: var(--dim); }
+.page-section { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.section-head h2 { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); letter-spacing: -0.012em; }
+
+/* --------------------------------------------------------------- Lists */
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows > li + li { border-top: 1px solid var(--line); }
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 64px;
+  padding: 10px var(--space-4);
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.row:hover { background: color-mix(in srgb, var(--subj, var(--accent)) 4%, var(--bg-1)); }
+.row:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+.row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.row-title { font-size: 14.5px; font-weight: 550; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-sub { font-size: 12.5px; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meter.row-meter { flex: none; width: 120px; }
+.row-end { flex: none; min-width: 3.2em; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--dim); text-align: right; }
+.row-arrow { flex: none; color: var(--faint); transition: transform 0.2s var(--ease), color 0.15s; }
+.row:hover .row-arrow { color: var(--text); transform: translateX(2px); }
+.row-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  height: 30px;
+  padding: 0 12px;
+  font-size: var(--fs-sm);
+  font-weight: 550;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-md);
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.row-action.primary { color: var(--on-accent); background: var(--accent); border-color: transparent; }
+.row:hover .row-action:not(.primary) { border-color: var(--faint); }
+.row:hover .row-action.primary { background: var(--accent-deep); }
+
+/* The space a subject's model stands in. No tile behind it: the model is
+   the object, and it carries the subject's colour itself. */
+.subject-chip { display: grid; place-items: center; flex: none; width: 40px; height: 40px; }
+.subject-chip.lg { width: 58px; height: 58px; }
+
+/* ------------------------------------------------ Progress indicators */
+/* Green is known and amber is still learning, everywhere. */
+.meter { display: flex; width: 100%; height: 6px; overflow: hidden; background: var(--unseen); border-radius: 3px; }
+.meter-known { background: var(--known); transform-origin: left; animation: fill-in 0.6s var(--ease) both; }
+.meter-learning { background: color-mix(in srgb, var(--learning) 75%, var(--bg-1)); transform-origin: left; animation: fill-in 0.6s var(--ease) 0.08s both; }
+
+.ring { position: relative; display: inline-grid; place-items: center; flex: none; }
+.ring svg { display: block; transform: rotate(-90deg); }
+.ring circle { fill: none; }
+.ring-track { stroke: var(--unseen); }
+.ring-fill { stroke: var(--accent); stroke-linecap: round; }
+.ring-center { position: absolute; font-family: var(--font-mono); font-size: 11px; font-weight: var(--fw-medium); }
+
+.track { display: flex; align-items: center; gap: 3px; width: 100%; height: 12px; }
+.track-seg { flex: 1; min-width: 2px; height: 6px; background: var(--unseen); border-radius: 3px; transition: background-color 0.25s, height 0.2s var(--ease); }
+.track-seg.known, .track-seg.is-right, .track-seg.is-full { background: var(--known); }
+.track-seg.learning, .track-seg.is-part { background: var(--learning); }
+.track-seg.is-wrong, .track-seg.is-none { background: var(--danger); }
+.track-seg.current { height: 12px; }
+.track-seg.current:not(.known):not(.learning):not(.is-right):not(.is-wrong) { background: var(--text); }
+
+/* Every subject in one bar: width is its share of the cards, fill is how much is known. */
+.spectrum { display: flex; gap: 3px; width: 100%; height: 12px; }
+.spectrum-seg { display: flex; min-width: 5px; overflow: hidden; background: color-mix(in srgb, var(--subj, var(--accent)) 16%, var(--bg-2)); border-radius: 3px; }
+.spectrum-known { background: var(--subj, var(--accent)); transform-origin: left; animation: fill-in 0.7s var(--ease) 0.1s both; }
+.spectrum-learning { background: color-mix(in srgb, var(--subj, var(--accent)) 45%, transparent); }
+
+/* -------------------------------------------------------- Empty states */
+.empty-state { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: var(--space-8) var(--space-4); text-align: center; }
+.empty-state.compact { padding: var(--space-5) var(--space-4); }
+/* Graph paper behind Orbi, fading out at the edges. */
+.empty-state::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(var(--line-2) 1px, transparent 1.3px);
+  background-size: 16px 16px;
+  background-position: center top;
+  -webkit-mask-image: radial-gradient(ellipse 60% 62% at 50% 34%, #000 20%, transparent 78%);
+  mask-image: radial-gradient(ellipse 60% 62% at 50% 34%, #000 20%, transparent 78%);
+  pointer-events: none;
+}
+.empty-state > * { position: relative; }
+.empty-title { margin: 8px 0 0; font-size: 16px; font-weight: var(--fw-semibold); letter-spacing: -0.015em; }
+.empty-text { max-width: 46ch; margin: 0 0 8px; font-size: var(--fs-base); color: var(--dim); }
+
+/* ------------------------------------------------------------- Dialogs */
+.modal-overlay { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; overflow-y: auto; background: var(--scrim); }
+.modal-card {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  max-height: 92vh;
+  padding: 36px 30px 28px;
+  overflow-y: auto;
+  text-align: center;
+  background: var(--bg-1);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-tile);
+  box-shadow: var(--shadow-lg);
+}
+.modal-card.centred { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); }
+.modal-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--dim);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+.modal-close:hover { color: var(--text); background: var(--bg-2); }
+.modal-title { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -0.025em; }
+.modal-text { max-width: 38ch; margin: 0; font-size: var(--fs-md); color: var(--dim); }
+.modal-card .modal-title + .modal-text { margin: 8px auto 16px; }
+.modal-card.centred .modal-title + .modal-text { margin: 0; }
+.modal-actions { display: flex; justify-content: center; gap: 8px; margin-top: var(--space-4); }
+
+.confetti { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.confetti-piece { position: absolute; top: -24px; border-radius: 2px; animation: confetti-fall linear both; }
+.confetti-piece.round { border-radius: 50%; }
+@keyframes confetti-fall { to { transform: translateY(110vh) rotate(540deg); opacity: 0.9; } }
+
+@media (max-width: 640px) {
+  .row { padding: 10px var(--space-3); }
+  .meter.row-meter { display: none; }
+  .modal-overlay { align-items: end; padding: var(--space-3); }
+  .modal-card { max-width: none; max-height: 88vh; padding: 30px 20px calc(22px + env(safe-area-inset-bottom, 0px)); }
+  .page-title { font-size: 23px; }
+  .page { gap: var(--space-6); }
+  .tile { padding: var(--space-5); }
+  .tile-title { font-size: 23px; }
+  .tile-figure { font-size: 34px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confetti { display: none; }
+}

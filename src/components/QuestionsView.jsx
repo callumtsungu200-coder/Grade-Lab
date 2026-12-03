@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react"
-import { motion, AnimatePresence } from "framer-motion"
+import { motion, AnimatePresence } from "motion/react"
 import { GRADES, questionSections, questionId } from "../questions/index.js"
 import { logActivity } from "../activity"
+import Empty from "./Empty"
+import { Track } from "../ui/progress"
 
 const markKey = (subjectId) => `gradelab-exam-${subjectId}-v1`
 
@@ -13,42 +15,81 @@ function loadMarks(subjectId) {
   }
 }
 
-// One exam question with reveal + self-mark.
-function QuestionCard({ id, q, mark, onMark }) {
+const RESULT = { full: "Full marks", part: "Partial", none: "Not yet" }
+
+/* One exam question, laid out like a question on a paper: number in the
+   margin, marks on the right, room to write, then the mark scheme and a
+   model answer to mark yourself against. What you type is a working space
+   only; it isn't saved or sent anywhere. */
+function Question({ n, id, q, mark, onMark }) {
   const [open, setOpen] = useState(false)
+  const [draft, setDraft] = useState("")
   return (
-    <div className={"q-card" + (mark ? " marked-" + mark : "")}>
-      <div className="q-top">
-        <span className="q-grade">Grade {q.g}</span>
-        <span className="q-marks">{q.marks} {q.marks === 1 ? "mark" : "marks"}</span>
-        {mark && <span className={"q-result " + mark}>{mark === "full" ? "✓ Full" : mark === "part" ? "◐ Partial" : "✗ Not yet"}</span>}
-      </div>
+    <article className={"q-item" + (mark ? " is-" + mark : "")}>
+      <header className="q-head">
+        <span className="q-num">Q{n}</span>
+        <span className="tag">Grade {q.g}</span>
+        {mark && <span className={"tag q-result is-" + mark}>{RESULT[mark]}</span>}
+        <span className="q-marks">
+          [{q.marks} {q.marks === 1 ? "mark" : "marks"}]
+        </span>
+      </header>
       <p className="q-text">{q.q}</p>
 
-      {!open ? (
-        <button className="q-reveal" onClick={() => setOpen(true)}>Reveal mark scheme</button>
-      ) : (
-        <div className="q-scheme">
-          <p className="q-scheme-title">Mark scheme ({q.marks})</p>
-          <ul>
-            {q.scheme.map((pt, i) => <li key={i}>{pt}</li>)}
-          </ul>
-          <p className="q-model-title">Model answer</p>
-          <p className="q-model">{q.answer}</p>
+      <textarea
+        className="q-answer"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        rows={Math.min(8, 2 + q.marks)}
+        placeholder="Write your answer here, or on paper. It isn't saved."
+        aria-label={`Your answer to question ${n}`}
+      />
 
-          <p className="q-selfmark-title">How did you do?</p>
-          <div className="q-selfmark">
-            <button className="sm sm-full" onClick={() => onMark(id, "full")}>Full marks</button>
-            <button className="sm sm-part" onClick={() => onMark(id, "part")}>Partial</button>
-            <button className="sm sm-none" onClick={() => onMark(id, "none")}>Not yet</button>
+      {!open ? (
+        <button className="btn" onClick={() => setOpen(true)}>
+          Show mark scheme
+        </button>
+      ) : (
+        <motion.div className="q-scheme" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
+          <div className="q-scheme-cols">
+            <div>
+              <h4 className="eyebrow">
+                Mark scheme · {q.marks} {q.marks === 1 ? "mark" : "marks"}
+              </h4>
+              <ul className="q-points">
+                {q.scheme.map((pt, i) => (
+                  <li key={i}>{pt}</li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <h4 className="eyebrow">Model answer</h4>
+              <p className="q-model">{q.answer}</p>
+            </div>
           </div>
-        </div>
+          <div className="q-self">
+            <span className="q-self-label">How did you do?</span>
+            <button className={"btn q-mark is-full" + (mark === "full" ? " on" : "")} onClick={() => onMark(id, "full")}>
+              Full marks
+            </button>
+            <button className={"btn q-mark is-part" + (mark === "part" ? " on" : "")} onClick={() => onMark(id, "part")}>
+              Partial
+            </button>
+            <button className={"btn q-mark is-none" + (mark === "none" ? " on" : "")} onClick={() => onMark(id, "none")}>
+              Not yet
+            </button>
+          </div>
+        </motion.div>
       )}
-    </div>
+    </article>
   )
 }
 
-export default function QuestionsView({ subjectId, isFree = false, isUnlocked, onGate }) {
+/**
+ * Exam-style questions for a subject: pick a section of the specification
+ * and a target grade, answer, then mark yourself against the scheme.
+ */
+export default function QuestionsView({ subjectId, isFree = false, guest = false, isUnlocked, onGate }) {
   const sections = useMemo(() => questionSections(subjectId), [subjectId])
   const sectionNames = useMemo(() => Object.keys(sections), [sections])
   const [section, setSection] = useState(sectionNames[0] || null)
@@ -75,7 +116,13 @@ export default function QuestionsView({ subjectId, isFree = false, isUnlocked, o
   }
 
   if (!section) {
-    return <p className="admin-empty">Exam questions for this subject are coming soon.</p>
+    return (
+      <div className="panel">
+        <Empty title="Exam questions are on their way">
+          This subject doesn&apos;t have exam-style questions yet. Its flashcards and quizzes are ready to use.
+        </Empty>
+      </div>
+    )
   }
 
   const all = sections[section] || []
@@ -83,78 +130,79 @@ export default function QuestionsView({ subjectId, isFree = false, isUnlocked, o
   const gradeCount = (g) => all.filter((q) => q.g === g).length
   const done = forGrade.filter((x) => marks[x.id]).length
   const full = forGrade.filter((x) => marks[x.id] === "full").length
-  // Free plan: each section is one "set" — locked until the user spends one on it.
+  // After the trial: each section is one "set", open only if unlocked earlier.
   const sectionLocked = isFree && typeof isUnlocked === "function" && !isUnlocked(section)
 
   return (
     <div className="questions">
-      <div className="q-banner">
-        <span>Write your answer, then <strong>reveal the mark scheme</strong> and mark yourself.</span>
-      </div>
-
-      {/* Section chooser */}
-      <div className="q-sections">
-        {sectionNames.map((name) => (
-          <button
-            key={name}
-            className={"q-section-btn" + (name === section ? " active" : "")}
-            onClick={() => setSection(name)}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
-
-      {/* Grade tabs */}
-      <div className="q-grades" role="tablist">
-        {GRADES.map((g) => (
-          <button
-            key={g}
-            className={"q-grade-tab" + (g === grade ? " active" : "")}
-            onClick={() => setGrade(g)}
-          >
-            {g === grade && (
-              <motion.span
-                layoutId="q-grade-pill"
-                className="q-grade-pill"
-                transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-              />
-            )}
-            <span className="q-grade-label">Grade {g}</span>
-            <span className="q-grade-count">{gradeCount(g)}</span>
-          </button>
-        ))}
-      </div>
-
-      <div className="q-progress-line">
-        <strong>{forGrade.length}</strong> questions · marked <strong>{done}</strong> · full marks on <strong>{full}</strong>
+      <div className="q-controls">
+        <div className="q-control">
+          <span className="eyebrow">Section</span>
+          <div className="chips">
+            {sectionNames.map((name) => (
+              <button key={name} className={"chip" + (name === section ? " active" : "")} onClick={() => setSection(name)}>
+                {name}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="q-control">
+          <span className="eyebrow">Target grade</span>
+          <div className="seg" role="tablist" aria-label="Target grade">
+            {GRADES.map((g) => (
+              <button
+                key={g}
+                role="tab"
+                aria-selected={g === grade}
+                className={"seg-item" + (g === grade ? " active" : "")}
+                onClick={() => setGrade(g)}
+                title={`${gradeCount(g)} questions`}
+              >
+                {g === grade && <motion.span layoutId="q-grade-pill" className="seg-pill" transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }} />}
+                <span className="seg-label">{g}</span>
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
       {sectionLocked ? (
-        <div className="q-locked">
-          <p className="q-locked-title">{section} is a free set</p>
-          <p className="q-locked-sub">
-            Unlock it to work through its exam questions at every grade and mark yourself. Free-plan sets stay
-            unlocked on this device.
-          </p>
-          <button type="button" className="btn big" onClick={() => onGate && onGate(section)}>
-            Unlock this section
-          </button>
+        <div className="panel">
+          <Empty
+            title={`${section} needs ${guest ? "an account" : "full access"}`}
+            action={
+              <button type="button" className="btn primary" onClick={() => onGate && onGate(section)}>
+                {guest ? "Start free trial" : "See full access"}
+              </button>
+            }
+          >
+            {guest
+              ? "Exam questions are part of the 7-day free trial. Create a free account to work through them at every grade and mark yourself."
+              : "Your free trial has ended. Subscribe to work through its exam questions at every grade and mark yourself."}
+          </Empty>
         </div>
       ) : (
-      <AnimatePresence mode="popLayout">
-        <motion.div
-          key={section + grade}
-          className="q-list"
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0 }}
-        >
-          {forGrade.map(({ q, id }) => (
-            <QuestionCard key={id} id={id} q={q} mark={marks[id]} onMark={setMark} />
-          ))}
-        </motion.div>
-      </AnimatePresence>
+        <>
+          <div className="q-status">
+            <Track marks={forGrade.map((x) => (marks[x.id] ? "is-" + marks[x.id] : null))} label={`${done} of ${forGrade.length} questions marked`} />
+            <p>
+              {forGrade.length} {forGrade.length === 1 ? "question" : "questions"} at grade {grade} <i>·</i> {done} marked <i>·</i> {full} with full marks
+            </p>
+          </div>
+          <AnimatePresence mode="popLayout">
+            <motion.div key={section + grade} className="q-list" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+              {forGrade.length === 0 ? (
+                <div className="panel">
+                  <Empty title={`No grade ${grade} questions in this section`} compact>
+                    Try another grade or section.
+                  </Empty>
+                </div>
+              ) : (
+                forGrade.map(({ q, id }, i) => <Question key={id} n={i + 1} id={id} q={q} mark={marks[id]} onMark={setMark} />)
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </>
       )}
     </div>
   )

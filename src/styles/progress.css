@@ -1,0 +1,146 @@
+/* The Progress page: the numbers for a chosen period, a chart of activity
+   by day, where the gaps are, and mastery subject by subject and topic by
+   topic. Each block is a panel placed on a twelve-column grid. */
+
+.bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--space-3); }
+.span-3 { grid-column: span 3; }
+.span-5 { grid-column: span 5; }
+.span-7 { grid-column: span 7; }
+.span-12 { grid-column: span 12; }
+.bento-stack { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.bento-stack > .cell:last-child { flex: 1; }
+
+.cell { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.cell-sub { font-size: var(--fs-xs); color: var(--faint); }
+.cell-head { display: flex; align-items: center; gap: var(--space-3); min-height: 24px; margin-bottom: var(--space-2); }
+.cell-head .eyebrow { margin-left: auto; text-align: right; }
+.cell-title { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); letter-spacing: -0.012em; }
+.cell-legend { display: inline-flex; gap: var(--space-3); margin-left: auto; font-size: var(--fs-xs); color: var(--dim); }
+.cell-controls { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); margin-left: auto; }
+.cell-controls select { height: 34px; }
+/* A panel whose list runs edge to edge: only its heading is inset. */
+.cell.flush { gap: 0; }
+.cell.flush > .cell-head { margin: 0; padding: var(--space-4) var(--space-5); }
+.cell.flush > .rows, .cell.flush > .an-rows { border-top: 1px solid var(--line); }
+
+/* --------------------------------------------------- Activity by day */
+.an-chart { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); }
+.an-axis { display: flex; flex-direction: column; justify-content: space-between; height: 180px; font-family: var(--font-mono); font-size: 10px; color: var(--faint); text-align: right; }
+.an-axis span { line-height: 1; transform: translateY(-50%); }
+.an-axis span:last-child { transform: translateY(50%); }
+.an-plot {
+  display: grid;
+  align-items: end;
+  gap: 3px;
+  height: 180px;
+  margin-bottom: var(--space-6);
+  background: linear-gradient(to bottom, var(--line) 1px, transparent 1px) 0 0 / 100% 50% repeat-y;
+  border-bottom: 1px solid var(--line-2);
+}
+.an-bar { position: relative; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; padding: 0; font: inherit; color: inherit; background: none; border: 0; cursor: default; }
+.an-bar:focus-visible { box-shadow: none; }
+.an-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 3px 3px 0 0;
+  transform: scaleY(var(--v, 0));
+  transform-origin: center bottom;
+  transition: background-color 0.15s;
+  animation: rise 0.7s var(--ease) backwards;
+  animation-delay: calc(var(--i, 0) * 22ms + 150ms);
+}
+.an-bar.empty .an-bar-fill { background: var(--unseen); }
+.an-bar:hover .an-bar-fill, .an-bar:focus-visible .an-bar-fill { background: var(--accent-deep); }
+.an-bar.empty:hover .an-bar-fill, .an-bar.empty:focus-visible .an-bar-fill { background: var(--line-2); }
+.an-bar-label { position: absolute; top: 100%; left: 50%; margin-top: 6px; font-family: var(--font-mono); font-size: 10px; color: var(--faint); white-space: nowrap; transform: translateX(-50%); }
+.an-tip {
+  position: absolute;
+  bottom: calc(var(--v, 0) * 100% + 8px);
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 8px;
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  background: var(--bg-1);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 4px);
+  transition: opacity 0.12s, transform 0.12s var(--ease);
+}
+.an-bar:hover .an-tip, .an-bar:focus-visible .an-tip { opacity: 1; transform: translate(-50%, 0); }
+.an-tip strong { font-weight: var(--fw-semibold); }
+.an-tip-date { color: var(--dim); }
+
+/* ----------------------------------------------------- Mastery tables */
+.an-rows { margin: 0; padding: 0; list-style: none; }
+.an-rows li + li { border-top: 1px solid var(--line); }
+.an-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) minmax(80px, 1.2fr) 76px 40px;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: 9px var(--space-5);
+  font: inherit;
+  font-size: var(--fs-sm);
+  color: var(--text);
+  text-align: left;
+  background: none;
+  border: 0;
+}
+button.an-row { cursor: pointer; transition: background-color 0.15s; }
+button.an-row:hover { background: color-mix(in srgb, var(--subj, var(--accent)) 4%, var(--bg-1)); }
+button.an-row:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+.an-row-art { width: 28px; height: 28px; }
+.an-row-name { min-width: 0; font-weight: var(--fw-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.an-row-num, .an-row-pct { font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.an-row-num { font-size: var(--fs-xs); color: var(--dim); }
+.an-row-pct { font-weight: var(--fw-medium); }
+.an-topics { max-height: 420px; overflow-y: auto; overscroll-behavior: contain; }
+.an-topics .an-row { grid-template-columns: 46px minmax(0, 1fr) minmax(80px, 1.2fr) 76px 40px; }
+.an-code { font-family: var(--font-mono); font-size: 11px; color: var(--faint); white-space: nowrap; }
+
+/* ----------------------------------- What you did, and exam questions */
+.an-split { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.an-split li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px var(--space-3); font-size: var(--fs-sm); }
+.an-split-label { color: var(--dim); }
+.an-split-value { font-family: var(--font-mono); font-weight: var(--fw-medium); }
+.an-split-bar { grid-column: 1 / -1; height: 4px; overflow: hidden; background: var(--unseen); border-radius: 2px; }
+.an-split-bar span { display: block; height: 100%; border-radius: inherit; transform-origin: left; animation: fill-in 0.7s var(--ease) 0.1s both; }
+.tone-known { background: var(--known); }
+.tone-learning { background: var(--learning); }
+.tone-accent { background: var(--accent); }
+.an-exam { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+.an-exam > div { display: flex; flex-direction: column; gap: 2px; }
+.an-exam-num { font-size: var(--fs-2xl); font-weight: var(--fw-semibold); letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.an-exam-num.is-full { color: var(--known); }
+.an-exam-num.is-part { color: var(--learning-text); }
+.an-exam-label { font-size: var(--fs-xs); color: var(--dim); }
+
+@media (max-width: 1020px) {
+  .span-3 { grid-column: span 6; }
+  .span-5, .span-7 { grid-column: span 12; }
+  .bento-stack { flex-direction: row; }
+  .bento-stack > .cell { flex: 1; }
+}
+@media (max-width: 640px) {
+  .bento-stack { flex-direction: column; }
+  .cell-head { flex-wrap: wrap; }
+  .cell.flush > .cell-head { padding: var(--space-4); }
+  /* A table row becomes two lines: name and percentage, then the meter. */
+  .an-row, .an-topics .an-row { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'mark name pct' 'meter meter meter'; gap: 6px var(--space-3); padding: 12px var(--space-4); }
+  .an-row-art, .an-code { grid-area: mark; }
+  .an-row-name { grid-area: name; }
+  .an-row-pct { grid-area: pct; }
+  .an-row .meter { grid-area: meter; }
+  .an-row-num { display: none; }
+  .an-bar:nth-child(even) .an-bar-label { display: none; }
+}

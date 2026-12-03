@@ -6,13 +6,14 @@ import computerScience from './computer-science.js'
 import mediaStudies from './media-studies.js'
 import history from './history.js'
 import englishLiterature from './english-literature.js'
+import englishLanguage from './english-language.js'
 import business from './business.js'
 import religiousStudies from './religious-studies.js'
 import citizenship from './citizenship.js'
 import physics from './physics.js'
 import maths from './maths.js'
 
-const MODULES = [biology, chemistry, computerScience, mediaStudies, history, englishLiterature, business, religiousStudies, citizenship, physics, maths]
+const MODULES = [biology, chemistry, computerScience, mediaStudies, history, englishLiterature, englishLanguage, business, religiousStudies, citizenship, physics, maths]
 
 const BY_SUBJECT = Object.fromEntries(MODULES.map((m) => [m.subjectId, m.sections]))
 

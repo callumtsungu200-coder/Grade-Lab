@@ -20,6 +20,8 @@ export interface PastPaper {
   tier: Tier
   qp_url: string
   ms_url: string
+  /** the insert / source booklet, where a paper has one (built-in papers only) */
+  insert_url?: string
   notes?: string
   created_at?: string
   /** true when the row only exists on this device */
@@ -49,10 +51,18 @@ function saveLocal(list: PastPaper[]): void {
   }
 }
 
-function sortPapers(list: PastPaper[]): PastPaper[] {
+/* Newest first: by year, then the later series within that year. */
+const SERIES_ORDER = ['November', 'June', 'January', 'Specimen', 'Sample']
+const seriesRank = (series: string): number => {
+  const i = SERIES_ORDER.indexOf(series)
+  return i === -1 ? SERIES_ORDER.length : i
+}
+
+export function sortPapers(list: PastPaper[]): PastPaper[] {
   return [...list].sort(
     (a, b) =>
       b.year - a.year ||
+      seriesRank(a.series) - seriesRank(b.series) ||
       a.series.localeCompare(b.series) ||
       a.paper.localeCompare(b.paper, undefined, { numeric: true }) ||
       a.tier.localeCompare(b.tier),
@@ -73,6 +83,14 @@ async function loadSeed(subject: string): Promise<PastPaper[]> {
     console.warn('loadSeed failed', e)
     return []
   }
+}
+
+/** The papers that need no server: the built-in official ones, plus any saved
+    on this device. The list shows these at once while fetchPapers asks the
+    server for anything the owner has posted. */
+export async function fetchBuiltIn(subject: string): Promise<PastPaper[]> {
+  const seed = await loadSeed(subject)
+  return sortPapers([...seed, ...loadLocal().filter((p) => p.subject === subject)])
 }
 
 export async function fetchPapers(

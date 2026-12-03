@@ -2,11 +2,17 @@
 //
 //   node scripts/build-past-papers-seed.mjs <dir-with-verified-json> src/pastPapersSeed.ts
 //
-// <dir> must contain verified-aqa-ocr.json and/or verified-pearson-eduqas.json:
+// <dir> holds one or more verified-*.json files (verified-aqa-ocr.json,
+// verified-pearson-eduqas.json, verified-aqa-english-language.json, ...):
 // arrays of { subject, board, year, series, paper, tier, qpv:{url,ok}, msv:{url,ok} }
 // produced by scraping the boards' own resource lists and HEAD-checking every
 // URL. Only links that answered with a PDF are admitted; an entry is kept if
-// at least one of its two links verified.
+// at least one of its question paper and mark scheme links verified.
+//
+// Two optional fields: insv:{url,ok} is the paper's insert (the source booklet
+// English Language is unusable without), and notes is a short line shown beside
+// the paper. The English Language list is kept in scripts/past-papers/; copy it
+// into <dir> with the others before regenerating, or its papers are dropped.
 //
 // Where the lists come from (2026-09):
 //   AQA      — each subject's /assessment-resources page embeds its full list in
@@ -37,7 +43,11 @@ const read = (f) => {
     return []
   }
 }
-const sets = [...read('verified-aqa-ocr.json'), ...read('verified-pearson-eduqas.json')]
+const sets = fs
+  .readdirSync(dir)
+  .filter((f) => /^verified-.*\.json$/.test(f))
+  .sort()
+  .flatMap(read)
 
 const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 const entries = []
@@ -60,7 +70,9 @@ for (const e of sets) {
     paper: e.paper,
     tier: e.tier || '',
     qp_url: qp,
+    ...(e.insv && e.insv.ok ? { insert_url: e.insv.url } : {}),
     ms_url: ms,
+    ...(e.notes ? { notes: e.notes } : {}),
   })
 }
 entries.sort(

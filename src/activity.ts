@@ -171,3 +171,60 @@ export function relTime(at: number): string {
   const d = Math.floor(h / 24)
   return d === 1 ? 'yesterday' : `${d}d ago`
 }
+
+/* ------------------------------------------------- Study time and topics */
+
+/** A pause longer than this ends a study session. */
+const SESSION_GAP = 5 * 60 * 1000
+/** Time credited for the first answer of a session (nothing precedes it). */
+const SESSION_START = 30 * 1000
+
+/** Estimated minutes studied in [fromMs, toMs). Study time isn't recorded
+    directly, so it is worked out from the activity log: the time between
+    consecutive answers counts while they are close together, and each new
+    session gets a small allowance for its first answer. */
+export function studyMinutes(events: ActivityEvent[], fromMs: number, toMs: number = Infinity): number {
+  let ms = 0
+  let prev: number | null = null
+  for (const e of events) {
+    const gap = prev === null ? Infinity : e.at - prev
+    prev = e.at
+    if (e.at < fromMs || e.at >= toMs) continue
+    ms += gap >= 0 && gap <= SESSION_GAP ? gap : SESSION_START
+  }
+  return ms / 60000
+}
+
+/** "45m", "1h 5m"; under a minute shows as "0m". */
+export function formatMinutes(minutes: number): string {
+  const m = Math.round(minutes)
+  if (m < 60) return m + 'm'
+  const h = Math.floor(m / 60)
+  return m % 60 ? h + 'h ' + (m % 60) + 'm' : h + 'h'
+}
+
+/** Midnight (local) `daysAgo` days before today. */
+export function startOfDayAgo(daysAgo: number): number {
+  return startOfDay(Date.now()) - daysAgo * DAY
+}
+
+export interface RecentTopic {
+  subject: string
+  topic: string
+  at: number
+}
+
+/** The most recently studied flashcard topics, newest first, one entry each. */
+export function recentTopics(events: ActivityEvent[], limit = 4): RecentTopic[] {
+  const seen = new Set<string>()
+  const out: RecentTopic[] = []
+  for (let i = events.length - 1; i >= 0 && out.length < limit; i--) {
+    const e = events[i]
+    if (!e.c || (e.t !== 'known' && e.t !== 'learning')) continue
+    const key = e.s + '|' + e.c
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push({ subject: e.s, topic: e.c, at: e.at })
+  }
+  return out
+}

@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion } from 'motion/react'
 import { SUBJECTS, SUBJECT_ORDER, flattenCards } from './subjects.js'
 import Sidebar from './components/Sidebar'
 import Dashboard from './components/Dashboard'
-import { PageTransition } from './ui/motion'
+import { PageTransition, overlayMotion, sheetMotion } from './ui/motion'
 import PastPapersView from './components/PastPapersView'
 import UnlockSetModal from './components/UnlockSetModal.jsx'
-import { setKey, isSetUnlocked, useFreeSets, attachAccount, detachAccount, claimSet } from './freeSets'
+import { setKey, isSetUnlocked, useFreeSets, attachAccount, detachAccount } from './freeSets'
+import { currentTrial, TRIAL_DAYS } from './trial'
 import { logActivity } from './activity'
-import { dayNumber, dueCards, gatherSchedules, getAnchor, loadSchedule, recordReview, writeSchedules } from './srs'
+import { dayNumber, dueByDay as cardsDueByDay, dueCards, gatherSchedules, getAnchor, loadSchedule, recordReview, writeSchedules } from './srs'
 import { SRS_KEY, hasProgress, mergeCloudBlob } from './progressSync'
 import TopicsView from './components/TopicsView.jsx'
 import StudyView from './components/StudyView.jsx'
@@ -16,7 +17,6 @@ import Toast from './components/Toast.jsx'
 import Gate from './components/Gate.jsx'
 import AuthGate from './components/AuthGate.jsx'
 import Paywall from './components/Paywall.jsx'
-import WelcomeSplash from './components/WelcomeSplash.jsx'
 import AdminDashboard from './components/AdminDashboard.jsx'
 import Profile from './components/Profile.jsx'
 import Shop from './components/Shop.jsx'
@@ -28,13 +28,43 @@ import DeckComplete from './components/DeckComplete.jsx'
 import { getSetting, setSetting } from './settings.js'
 import { hasQuestions } from './questions/index.js'
 import { loadCustom, saveCustom, customToCards } from './customCards.js'
-import { randomQuote } from './quotes.js'
 import { AUTH_KEY } from './auth.js'
-import { computeGame, equippedAvatar, recordQuiz, CURRENCY } from './gamification.js'
+import { computeGame, equippedAvatar, recordQuiz } from './gamification.js'
 import { isSupabaseConfigured, supabase, fetchCloudProgress, saveCloudProgress, fetchPaid, upsertLeaderboard, deleteOwnAccount } from './supabaseClient.js'
-import { OWNER_EMAILS, SUPPORT_EMAIL, STRIPE_PORTAL_LINK, NAME_OVERRIDES } from './supabaseConfig.js'
+import { OWNER_EMAILS, SUPPORT_EMAIL, STRIPE_PORTAL_LINK, NAME_OVERRIDES, PRICE_MONTHLY } from './supabaseConfig.js'
 import { MOCK_SUBJECT_ID, hasMockPage } from './mockTopics'
 import MockTopicsView from './components/MockTopicsView'
+import SubjectHeader from './components/SubjectHeader'
+import Analytics from './components/Analytics'
+import Settings from './components/Settings'
+import CommandPalette from './components/CommandPalette'
+import { LogoMark } from './components/Logo.jsx'
+import TopBar from './components/TopBar'
+import SubjectsPage from './components/SubjectsPage'
+import ReviewPage from './components/ReviewPage'
+import Empty from './components/Empty'
+import {
+  IconBag,
+  IconCards,
+  IconChart,
+  IconExam,
+  IconHome,
+  IconLogOut,
+  IconMail,
+  IconMonitor,
+  IconMoon,
+  IconPapers,
+  IconQuiz,
+  IconRefresh,
+  IconReview,
+  IconMenu,
+  IconSettings,
+  IconSubjects,
+  IconSun,
+  IconTrophy,
+  IconUser,
+} from './components/icons'
+import { applyTheme, loadThemePref, saveThemePref, watchDeviceTheme } from './theme'
 
 // Gather every subject's progress from localStorage into one object for the cloud.
 function gatherLocalProgress() {
@@ -136,6 +166,8 @@ export default function App() {
   const [mode, setMode] = useState('all')
   const [session, setSession] = useState({ topicCode: null, cards: [], index: 0 })
   const [flipped, setFlipped] = useState(false)
+  // Which way the current card leaves: 'known' (right), 'learning' (left) or null (plain fade).
+  const [leaveDir, setLeaveDir] = useState(null)
   const [toast, setToast] = useState(null)
   const [deckDone, setDeckDone] = useState(null) // { count } while the celebration shows
   const celebratedRef = useRef(false) // guard: celebrate a deck only once per session
@@ -149,21 +181,23 @@ export default function App() {
 
   const [paywallOpen, setPaywallOpen] = useState(false) // paywall popup — opened on demand, never on login
   const [contactOpen, setContactOpen] = useState(false) // contact popup
-  const [welcome, setWelcome] = useState(null) // { name, quote } shown right after login
   const [adminOpen, setAdminOpen] = useState(true) // owner sees the dashboard first
   const [contentMode, setContentMode] = useState('cards') // 'cards' | 'exam'
   const [profileOpen, setProfileOpen] = useState(false)
   const [shopOpen, setShopOpen] = useState(false)
   const [leaderboardOpen, setLeaderboardOpen] = useState(false)
   const [gameTick, setGameTick] = useState(0)
-  // Dark-only — the theme picker has been retired. Left as a constant so
-  // any downstream reads of `theme` keep working without a rewrite.
-  const theme = 'dark'
+  const [themePref, setThemePref] = useState(loadThemePref) // 'system' | 'light' | 'dark'
+  const [paletteOpen, setPaletteOpen] = useState(false) // Ctrl+K command palette
+  const [dailyGoal, setDailyGoal] = useState(() => getSetting('dailyGoalMinutes')) // minutes
+  const shellRef = useRef(false) // true while the signed-in app shell is on screen
   const [custom, setCustom] = useState(() => loadCustom(initialSubject()))
   const [mineOnly, setMineOnly] = useState(false) // show only the user's own cards
   const [showAuth, setShowAuth] = useState(false) // landing → auth
+  const [authStart, setAuthStart] = useState('login') // which tab the auth screen opens on
   const [sidebarOpen, setSidebarOpen] = useState(false) // mobile drawer
-  const [page, setPage] = useState('dashboard') // 'dashboard' | 'subject'
+  // 'dashboard' | 'subjects' | 'flashcards' | 'subject' | 'analytics' | 'settings'
+  const [page, setPage] = useState('dashboard')
   const [activityTick, setActivityTick] = useState(0) // bumps when the activity log changes
   const [guestName, setGuestName] = useState(() => {
     try {
@@ -193,20 +227,30 @@ export default function App() {
     if (guestName.trim()) return guestName.trim()
     return access === 'demo' ? 'Guest' : 'You'
   })()
-  const hasAccess = paid || isOwner
+  // An account gets the 7-day free trial, then needs the subscription.
+  // Guests (no account) have no trial: they can try the first flashcard in
+  // each topic and are asked to create an account for anything more.
+  // Dev-only: `localStorage.setItem('gradelab-dev-full', '1')` under `npm run dev`
+  // previews full access without an account. Dead code in builds.
+  const devFull = import.meta.env.DEV && localStorage.getItem('gradelab-dev-full') === '1'
+  const subscribed = paid || isOwner || devFull
+  const trial = currentTrial(user?.created_at)
+  const onTrial = !subscribed && trial.active
+  const hasAccess = subscribed || onTrial
+  const isGuest = !user && !subscribed
 
   // Personal mock page. Dev-only: `localStorage.setItem('gradelab-dev-mock', '1')`
   // under `npm run dev` previews it without signing in. Dead code in builds.
   const devMock = import.meta.env.DEV && localStorage.getItem('gradelab-dev-mock') === '1'
   const showMock = hasMockPage(user?.email, subjectId) || (devMock && subjectId === MOCK_SUBJECT_ID)
 
-  // Free plan: guests and unpaid accounts can unlock FREE_SET_LIMIT sets
-  // (a flashcard deck, a quiz section or an exam section each). Progress
-  // for those sets is saved on this device.
+  // Trial over and not subscribed. Sets unlocked under the earlier free plan
+  // (5 free sets) stay open; nothing new can be unlocked.
   const isFree = !hasAccess
   const freeSets = useFreeSets()
+  // Sets unlocked under the earlier free plan only count for accounts.
+  const setOpen = (key) => !isGuest && freeSets.isUnlocked(key)
   const [setRequest, setSetRequest] = useState(null) // { key, label, kind, premiumOnly? }
-  const pendingSetRef = useRef(null) // continuation to run once a set is unlocked
 
   const subject = SUBJECTS[subjectId]
   const allCards = useMemo(() => [...flattenCards(subject), ...customToCards(custom)], [subject, custom])
@@ -225,9 +269,33 @@ export default function App() {
     [hideHT, hideOnly, subject],
   )
 
-  // Dark-only: pin data-theme once. No toggle exposed.
+  // Appearance: apply the saved preference, and follow the device while it
+  // is set to "system".
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
+    applyTheme(themePref)
+    if (themePref !== 'system') return
+    return watchDeviceTheme(() => applyTheme('system'))
+  }, [themePref])
+  const changeTheme = useCallback((pref) => {
+    saveThemePref(pref)
+    setThemePref(pref)
+  }, [])
+  const changeDailyGoal = useCallback((minutes) => {
+    setSetting('dailyGoalMinutes', minutes)
+    setDailyGoal(minutes)
+  }, [])
+
+  // Ctrl+K / Cmd+K opens the command palette anywhere in the app shell.
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
+        if (!shellRef.current) return
+        e.preventDefault()
+        setPaletteOpen((o) => !o)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
   }, [])
 
   // Mobile drawer hygiene: close on Escape, and when the viewport grows
@@ -280,7 +348,7 @@ export default function App() {
       if (getSetting('deckCelebration')) {
         setDeckDone({ count })
       } else {
-        showToast('Deck complete 🎉')
+        showToast('Deck complete')
       }
     },
     [showToast],
@@ -353,17 +421,6 @@ export default function App() {
     supabase.auth.getSession().then(({ data }) => handle(data.session?.user ?? null))
     const { data: sub } = supabase.auth.onAuthStateChange((event, sess) => {
       if (event === 'PASSWORD_RECOVERY') setRecovery(true)
-      if (event === 'SIGNED_IN' && sess?.user) {
-        const u = sess.user
-        let seen = null
-        try { seen = sessionStorage.getItem('gl-welcomed') } catch { /* ignore */ }
-        if (seen !== u.id) {
-          try { sessionStorage.setItem('gl-welcomed', u.id) } catch { /* ignore */ }
-          const override = NAME_OVERRIDES[(u.email || '').toLowerCase()]
-          const first = override?.first || u.user_metadata?.first_name || (u.email ? u.email.split('@')[0] : '')
-          setWelcome({ name: first, quote: randomQuote() })
-        }
-      }
       handle(sess?.user ?? null)
     })
     return () => sub.subscription.unsubscribe()
@@ -386,7 +443,7 @@ export default function App() {
   // Manual "Back up now" — force an immediate upload.
   const backupNow = useCallback(async () => {
     const res = await pushProgress()
-    if (res.ok) showToast('Progress backed up ✓')
+    if (res.ok) showToast('Progress backed up')
     else if (res.empty) showToast('Nothing to back up yet — study a few cards first.')
     else showToast('Backup failed — check your connection and try again.')
   }, [pushProgress, showToast])
@@ -417,7 +474,6 @@ export default function App() {
     setAccess('full')
   }, [])
   const enterDemo = useCallback(() => {
-    setWelcome((w) => w || { name: 'Guest', quote: randomQuote() })
     setShowAuth(false)
     setAccess('demo')
   }, [])
@@ -431,7 +487,6 @@ export default function App() {
       setUser(null)
       setPaid(false)
     }
-    try { sessionStorage.removeItem('gl-welcomed') } catch { /* ignore */ }
     try {
       localStorage.removeItem(AUTH_KEY)
     } catch {
@@ -495,7 +550,7 @@ export default function App() {
   // Free plan: only decks the user has unlocked (and their own cards).
   const dueNow = useMemo(() => {
     const allowed = allCards.filter(
-      (c) => visibleByTier(c) && (!isFree || c.custom || freeSets.isUnlocked(setKey.cards(subjectId, c.code))),
+      (c) => visibleByTier(c) && (!isFree || c.custom || setOpen(setKey.cards(subjectId, c.code))),
     )
     return dueCards(allowed, progress, loadSchedule(subjectId), getAnchor(), dayNumber())
     // activityTick re-reads schedules after every mark; freeSets.used after an unlock.
@@ -506,6 +561,7 @@ export default function App() {
     (topicCode) => {
       const cards = topicCode === 'DUE' ? dueNow : applyMode(collectCards(topicCode), mode)
       celebratedRef.current = false
+      setLeaveDir(null)
       setSession({ topicCode, cards, index: 0 })
       setFlipped(false)
       setView('study')
@@ -525,6 +581,7 @@ export default function App() {
   const goTopics = useCallback(() => setView('topics'), [])
 
   const next = useCallback(() => {
+    setLeaveDir(null)
     setSession((s) => {
       if (s.index < s.cards.length - 1) {
         setFlipped(false)
@@ -536,6 +593,7 @@ export default function App() {
   }, [finishDeck])
 
   const prev = useCallback(() => {
+    setLeaveDir(null)
     setSession((s) => {
       if (s.index > 0) {
         setFlipped(false)
@@ -550,6 +608,7 @@ export default function App() {
       // Log outside the state updater so StrictMode's double-invoke can't
       // record the same mark twice.
       const cur = session.cards[session.index]
+      setLeaveDir(status)
       if (cur) {
         recordReview(subjectId, cur.id, status, progress[cur.id])
         logActivity({ t: status, s: subjectId, c: cur.code })
@@ -688,7 +747,7 @@ export default function App() {
           /* ignore */
         }
       }
-      showToast('Name updated ✓')
+      showToast('Name updated')
     },
     [user, showToast],
   )
@@ -702,35 +761,40 @@ export default function App() {
     }
   }, [user])
 
-  // Free-plan gate. Runs `proceed` straight away for full access or an
-  // already-unlocked set; otherwise asks before spending a free set.
+  // Access gate. Runs `proceed` straight away for full access (subscribed or
+  // on trial) or a set unlocked under the earlier free plan; otherwise shows
+  // the "trial ended" prompt.
   const requestSet = useCallback(
     (req, proceed) => {
-      if (hasAccess || (!req.premiumOnly && isSetUnlocked(req.key))) {
+      if (hasAccess || (isGuest ? req.guestPreview : !req.premiumOnly && isSetUnlocked(req.key))) {
         proceed()
         return
       }
-      pendingSetRef.current = proceed
       setSetRequest(req)
     },
-    [hasAccess],
+    [hasAccess, isGuest],
   )
-  const confirmSet = useCallback(async () => {
-    if (!setRequest) return
-    const req = setRequest
-    if (await claimSet(req.key)) {
-      const go = pendingSetRef.current
-      pendingSetRef.current = null
-      setSetRequest((cur) => (cur === req ? null : cur))
-      if (go) go()
-    }
-    // Otherwise the account's allowance was used up elsewhere: the modal stays
-    // open and re-renders with the updated count ("You've used all 5").
-  }, [setRequest])
-  const closeSet = useCallback(() => {
-    pendingSetRef.current = null
-    setSetRequest(null)
-  }, [])
+  const closeSet = useCallback(() => setSetRequest(null), [])
+
+  // Guests: the one free card in the deck being studied (its first card).
+  const guestFreeId = useMemo(() => {
+    if (!isGuest) return null
+    const first = allCards.find((c) => c.code === session.topicCode && !c.custom && visibleByTier(c))
+    return first ? first.id : null
+  }, [isGuest, allCards, session.topicCode, visibleByTier])
+  const studyCard = session.cards[session.index]
+  const guestLocked = isGuest && !!studyCard && !studyCard.custom && studyCard.id !== guestFreeId
+  // The first time a guest moves past the free card in a deck, say why the
+  // next one is locked. After that the locked card itself explains.
+  const guestNudged = useRef('')
+  useEffect(() => {
+    if (!guestLocked || view !== 'study' || page !== 'subject') return
+    const deck = subjectId + ':' + session.topicCode
+    if (guestNudged.current === deck) return
+    guestNudged.current = deck
+    const t = subject.topics.find((x) => x.code === session.topicCode)
+    setSetRequest({ key: deck, label: t ? `${t.code} ${t.name}` : subject.name, kind: 'cards' })
+  }, [guestLocked, view, page, subjectId, session.topicCode, subject])
   const upgradeFromSet = useCallback(() => {
     closeSet()
     promptUnlock()
@@ -755,9 +819,10 @@ export default function App() {
 
   // Keyboard shortcuts while studying.
   useEffect(() => {
-    if (view !== 'study') return
+    if (view !== 'study' || page !== 'subject' || paletteOpen) return
     const onKey = (e) => {
-      if (e.target && e.target.tagName === 'SELECT') return
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.target && /^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName)) return
       switch (e.key) {
         case ' ':
         case 'Enter':
@@ -786,7 +851,7 @@ export default function App() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [view, next, prev, mark])
+  }, [view, page, paletteOpen, next, prev, mark])
 
   // Overall stats for the visible cards.
   const stats = useMemo(() => {
@@ -805,8 +870,8 @@ export default function App() {
   const syncLabel = useMemo(() => {
     void nowTick
     if (syncState.status === 'saving') return 'Saving…'
-    if (syncState.status === 'error') return '⚠ Save failed — tap Back up now'
-    if (syncState.at) return `✓ Saved ${relTime(syncState.at)}`
+    if (syncState.status === 'error') return 'Save failed. Tap Back up now'
+    if (syncState.at) return `Saved ${relTime(syncState.at)}`
     return 'Progress syncs to your account'
   }, [syncState, nowTick])
 
@@ -819,7 +884,6 @@ export default function App() {
       level: game.level,
       balance: game.balance,
       avatar: equippedAvatar(game.game),
-      currencyIcon: CURRENCY.icon,
     }),
     [game],
   )
@@ -831,13 +895,34 @@ export default function App() {
     () => ({ ...gatherLocalProgress(), [subjectId]: progress }),
     [progress, subjectId],
   )
-  const goDashboard = useCallback(() => {
-    setPage('dashboard')
+  // Profile, shop and leaderboard sit on top of whichever page is open.
+  const closeExtras = useCallback(() => {
+    setProfileOpen(false)
+    setShopOpen(false)
+    setLeaderboardOpen(false)
+  }, [])
+  const goPage = useCallback((p) => {
+    closeExtras()
+    setPage(p)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }, [])
+  // % of each subject's cards marked known, for the sidebar.
+  const pctBySubject = useMemo(() => {
+    const out = {}
+    SUBJECT_ORDER.forEach((id) => {
+      const s = SUBJECTS[id]
+      if (!s) return
+      const cards = flattenCards(s)
+      const prog = progressBySubject[id] || {}
+      const known = cards.reduce((n, c) => n + (prog[c.id] === 'known' ? 1 : 0), 0)
+      out[id] = cards.length ? Math.round((known / cards.length) * 100) : 0
+    })
+    return out
+  }, [progressBySubject])
   const openSubject = useCallback(
     (id) => {
       switchSubject(id)
+      closeExtras()
       setPage('subject')
     },
     [switchSubject],
@@ -847,25 +932,33 @@ export default function App() {
       if (id && id !== subjectId) switchSubject(id)
       setContentMode(m)
       if (view === 'study') setView('topics')
+      closeExtras()
       setPage('subject')
       window.scrollTo({ top: 0, behavior: 'smooth' })
     },
     [switchSubject, subjectId, view],
   )
 
-  // Due reviews per subject, for the dashboard (free plan: unlocked decks only).
-  const dueBySubject = useMemo(() => {
+  // Reviews due, for the home screen (free plan: unlocked decks only): how many
+  // per subject today, and how many across every subject on each of the next
+  // seven days.
+  const { dueBySubject, dueByDay } = useMemo(() => {
     const today = dayNumber()
     const anchor = getAnchor(today)
-    const out = {}
+    const bySubject = {}
+    const byDay = Array.from({ length: 7 }, () => 0)
     SUBJECT_ORDER.forEach((id) => {
       const s = SUBJECTS[id]
       if (!s) return
       const prog = id === subjectId ? progress : progressBySubject[id] || {}
-      const cards = flattenCards(s).filter((c) => !isFree || freeSets.isUnlocked(setKey.cards(id, c.code)))
-      out[id] = dueCards(cards, prog, loadSchedule(id), anchor, today).length
+      const cards = flattenCards(s).filter((c) => !isFree || setOpen(setKey.cards(id, c.code)))
+      const days = cardsDueByDay(cards, prog, loadSchedule(id), anchor, today, 7)
+      bySubject[id] = days[0]
+      days.forEach((n, i) => {
+        byDay[i] += n
+      })
     })
-    return out
+    return { dueBySubject: bySubject, dueByDay: byDay }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [progressBySubject, progress, subjectId, isFree, freeSets.used, activityTick])
 
@@ -875,6 +968,7 @@ export default function App() {
   const reviewDue = useCallback(
     (id) => {
       setContentMode('cards')
+      closeExtras()
       setPage('subject')
       if (id && id !== subjectId) {
         switchSubject(id)
@@ -892,6 +986,95 @@ export default function App() {
     }
   }, [pendingReview, subjectId, startSession])
 
+  // Open one topic's flashcards from anywhere (the command palette). Always
+  // goes through `pendingTopic`, so the session starts from a render that
+  // already has the right subject's cards.
+  const [pendingTopic, setPendingTopic] = useState(null) // { id, code }
+  const openTopic = useCallback(
+    (id, code) => {
+      setContentMode('cards')
+      setMineOnly(false)
+      closeExtras()
+      setPage('subject')
+      if (id !== subjectId) switchSubject(id)
+      setPendingTopic({ id, code })
+    },
+    [subjectId, switchSubject],
+  )
+  useEffect(() => {
+    if (!pendingTopic || pendingTopic.id !== subjectId || mineOnly) return
+    const { code } = pendingTopic
+    setPendingTopic(null)
+    const t = subject.topics.find((x) => x.code === code)
+    requestSet(
+      { key: setKey.cards(subjectId, code), label: t ? `${code} ${t.name}` : code, kind: 'cards' },
+      () => startSession(code),
+    )
+  }, [pendingTopic, subjectId, mineOnly, subject, requestSet, startSession])
+
+  // Everything the command palette can search and run.
+  const commands = useMemo(() => {
+    const list = [
+      { id: 'page-dashboard', group: 'Go to', label: 'Home', keywords: 'dashboard overview today', icon: <IconHome />, run: () => goPage('dashboard') },
+      { id: 'page-subjects', group: 'Go to', label: 'Subjects', keywords: 'all subjects list', icon: <IconSubjects />, run: () => goPage('subjects') },
+      { id: 'page-flashcards', group: 'Go to', label: 'Review', keywords: 'flashcards due spaced repetition cards', icon: <IconReview />, run: () => goPage('flashcards') },
+      { id: 'page-analytics', group: 'Go to', label: 'Progress', keywords: 'analytics stats charts mastery activity', icon: <IconChart />, run: () => goPage('analytics') },
+      { id: 'page-settings', group: 'Go to', label: 'Settings', keywords: 'preferences account appearance', icon: <IconSettings />, run: () => goPage('settings') },
+      { id: 'page-profile', group: 'Go to', label: 'Profile', keywords: 'badges level xp', icon: <IconUser />, run: () => setProfileOpen(true) },
+      { id: 'page-shop', group: 'Go to', label: 'Shop', keywords: 'gems avatar buy', icon: <IconBag />, run: () => setShopOpen(true) },
+      { id: 'page-leaderboard', group: 'Go to', label: 'Leaderboard', keywords: 'ranking xp', icon: <IconTrophy />, run: () => setLeaderboardOpen(true) },
+    ]
+    const modes = [
+      ['cards', 'Flashcards', <IconCards key="i" />],
+      ['quiz', 'Quizzes', <IconQuiz key="i" />],
+      ['exam', 'Exam questions', <IconExam key="i" />],
+      ['papers', 'Past papers', <IconPapers key="i" />],
+    ]
+    modes.forEach(([m, label, icon]) => {
+      list.push({
+        id: `mode-${m}`,
+        group: subject.name,
+        label,
+        keywords: subject.name,
+        icon,
+        run: () => quickAction(m),
+      })
+    })
+    SUBJECT_ORDER.forEach((id) => {
+      const sub = SUBJECTS[id]
+      if (!sub) return
+      list.push({ id: `subject-${id}`, group: 'Subjects', label: sub.name, keywords: sub.spec, hint: sub.spec, subj: id, run: () => openSubject(id) })
+    })
+    list.push(
+      { id: 'theme-light', group: 'Appearance', label: 'Use light theme', keywords: 'appearance mode', icon: <IconSun />, run: () => changeTheme('light') },
+      { id: 'theme-dark', group: 'Appearance', label: 'Use dark theme', keywords: 'appearance mode night', icon: <IconMoon />, run: () => changeTheme('dark') },
+      { id: 'theme-system', group: 'Appearance', label: 'Match device theme', keywords: 'appearance mode system auto', icon: <IconMonitor />, run: () => changeTheme('system') },
+      { id: 'act-contact', group: 'Actions', label: 'Contact support', keywords: 'help email', icon: <IconMail />, run: () => setContactOpen(true) },
+    )
+    if (user) {
+      list.push(
+        { id: 'act-backup', group: 'Actions', label: 'Back up now', keywords: 'sync cloud save', icon: <IconRefresh />, run: () => backupNow() },
+        { id: 'act-signout', group: 'Actions', label: 'Sign out', keywords: 'log out', icon: <IconLogOut />, run: () => signOut() },
+      )
+    }
+    SUBJECT_ORDER.forEach((id) => {
+      const sub = SUBJECTS[id]
+      if (!sub) return
+      sub.topics.forEach((t) => {
+        list.push({
+          id: `topic-${id}-${t.code}`,
+          group: 'Topics',
+          label: t.name,
+          keywords: `${t.code} ${sub.name} ${t.group || ''}`,
+          hint: `${sub.name} · ${t.code}`,
+          subj: id,
+          run: () => openTopic(id, t.code),
+        })
+      })
+    })
+    return list
+  }, [subject, user, goPage, quickAction, openSubject, openTopic, changeTheme, backupNow, signOut])
+
   // Push the player's score to the global leaderboard (debounced) when signed in.
   useEffect(() => {
     if (!isSupabaseConfigured || !user) return
@@ -907,21 +1090,29 @@ export default function App() {
     return () => clearTimeout(t)
   }, [user, game.xp, game.level, displayName])
 
+  shellRef.current = false
   if (isSupabaseConfigured) {
     if (recovery) {
       return <AuthGate recovery onRecovered={() => setRecovery(false)} />
     }
     if (!user && (access !== 'demo' || showAuth)) {
       if (!showAuth) {
-        return <Landing onStart={() => setShowAuth(true)} onDemo={enterDemo} />
+        return (
+          <Landing
+            onStart={() => { setAuthStart('login'); setShowAuth(true) }}
+            onSignup={() => { setAuthStart('signup'); setShowAuth(true) }}
+            onDemo={enterDemo}
+          />
+        )
       }
       // Guests reach this from "Create free account" and go straight back to
       // the app with Back; visitors from the landing page go back to it.
       return (
         <AuthGate
           onDemo={enterDemo}
+          startMode={access === 'demo' ? 'signup' : authStart}
           onBack={() => setShowAuth(false)}
-          backLabel={access === 'demo' ? '← Back to Grade Lab' : '← Back to home'}
+          backLabel={access === 'demo' ? 'Back to Grade Lab' : 'Back to home'}
         />
       )
     }
@@ -929,59 +1120,74 @@ export default function App() {
     return <Gate onUnlock={unlock} onDemo={enterDemo} />
   }
 
-  if (shopOpen) {
-    return <Shop onExit={() => setShopOpen(false)} onChange={refreshGame} />
-  }
-
-  if (leaderboardOpen) {
-    return <Leaderboard user={user} displayName={displayName} onExit={() => setLeaderboardOpen(false)} />
-  }
-
-  if (profileOpen) {
-    return (
-      <Profile
-        name={displayName}
-        email={user ? user.email : null}
-        onExit={() => setProfileOpen(false)}
-        onOpenShop={() => setShopOpen(true)}
-        onOpenLeaderboard={() => setLeaderboardOpen(true)}
-        onSaveName={saveName}
-        onDeleteAccount={user ? handleDeleteAccount : null}
-      />
-    )
-  }
-
   // The owner account is for watching, not answering — show the dashboard.
   if (user && isOwner && adminOpen) {
     return (
-      <>
-        <AdminDashboard user={user} onExit={() => setAdminOpen(false)} />
-        <AnimatePresence>
-          {welcome && (
-            <WelcomeSplash name={welcome.name} quote={welcome.quote} onDone={() => setWelcome(null)} />
-          )}
-        </AnimatePresence>
-      </>
+      <AdminDashboard user={user} onExit={() => setAdminOpen(false)} />
     )
   }
 
+  shellRef.current = true
+
+  // Notifications: only things that are true right now.
+  const notices = []
+  const dueTotal = Object.values(dueBySubject).reduce((a, n) => a + n, 0)
+  if (dueTotal > 0) {
+    const dueId = SUBJECT_ORDER.reduce((best, id) => ((dueBySubject[id] || 0) > (dueBySubject[best] || 0) ? id : best), SUBJECT_ORDER[0])
+    notices.push({
+      id: 'due',
+      title: `${dueTotal.toLocaleString()} ${dueTotal === 1 ? 'card is' : 'cards are'} due for review`,
+      detail: `Start with ${SUBJECTS[dueId].name}`,
+      action: 'Review',
+      run: () => reviewDue(dueId),
+    })
+  }
+  if (isGuest) {
+    notices.push({
+      id: 'guest',
+      title: `Start your ${TRIAL_DAYS}-day free trial`,
+      detail: 'Create a free account to open everything. No card details needed',
+      action: 'Sign up',
+      run: promptUnlock,
+    })
+  } else if (onTrial) {
+    notices.push({
+      id: 'trial',
+      title: `Free trial: ${trial.daysLeft} ${trial.daysLeft === 1 ? 'day' : 'days'} left`,
+      detail: `Full access is ${PRICE_MONTHLY} a month afterwards`,
+      action: user ? 'Subscribe' : 'Sign up',
+      run: promptUnlock,
+    })
+  } else if (!subscribed) {
+    notices.push({
+      id: 'trial-ended',
+      title: 'Your free trial has ended',
+      detail: `Subscribe for ${PRICE_MONTHLY} a month to open everything again`,
+      action: user ? 'Subscribe' : 'Sign up',
+      run: promptUnlock,
+    })
+  }
+  if (user && syncState.status === 'error') {
+    notices.push({ id: 'sync', title: 'Cloud backup failed', detail: 'Your progress is still saved on this device', action: 'Retry', run: backupNow })
+  }
+
+  const studying = view === 'study' && (contentMode === 'cards' || contentMode === 'mock')
+  // 'shop' | 'leaderboard' | 'profile' | null: a page opened from the profile, shown in place of `page`.
+  const extra = shopOpen ? 'shop' : leaderboardOpen ? 'leaderboard' : profileOpen ? 'profile' : null
   return (
     <div className="app">
-      <div className="bg-glow" aria-hidden="true" />
-      <div className="bg-noise" aria-hidden="true" />
 
-      {isFree && (
+      {!subscribed && (
         <div className="demo-banner">
           <span>
-            Free plan — {freeSets.used} of {freeSets.limit} free sets used
-            <span className="plan-meter" aria-hidden="true">
-              {Array.from({ length: freeSets.limit }, (_, i) => (
-                <span key={i} className={'plan-pip' + (i < freeSets.used ? ' used' : '')} />
-              ))}
-            </span>
+            {isGuest
+              ? 'Guest mode — the first flashcard in each topic is free'
+              : onTrial
+                ? `Free trial — ${trial.daysLeft} ${trial.daysLeft === 1 ? 'day' : 'days'} left`
+                : 'Your free trial has ended'}
           </span>
           <button className="demo-signin" onClick={promptUnlock}>
-            {user ? 'Get full access' : 'Create free account'}
+            {user ? `Subscribe — ${PRICE_MONTHLY}/month` : `Start ${TRIAL_DAYS}-day free trial`}
           </button>
         </div>
       )}
@@ -992,70 +1198,144 @@ export default function App() {
         subjectOrder={SUBJECT_ORDER}
         subjects={SUBJECTS}
         onSwitch={openSubject}
-        stats={stats}
-        deckCount={stats.total}
+        pctBySubject={pctBySubject}
         onProfile={() => setProfileOpen(true)}
         profileName={displayName}
         game={headerGame}
-        contentMode={contentMode}
-        onChangeContentMode={(m) => quickAction(m)}
-        page={page}
-        onGoDashboard={goDashboard}
-        view={view}
-        onGoTopics={goTopics}
+        page={extra ? 'profile' : page}
+        onGo={goPage}
+        onSearch={() => setPaletteOpen(true)}
+        notices={notices}
+        dueTotal={dueTotal}
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
-        showMock={showMock}
       />
 
       <div className="app-body">
-        {/* Mobile top bar with hamburger — desktop hides via CSS */}
-        <div className="mtop">
-          <button
-            className="mtop-menu"
-            onClick={() => setSidebarOpen(true)}
-            aria-label="Open menu"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
-              <path d="M4 7h16M4 12h16M4 17h16" />
-            </svg>
-          </button>
-          <div className="mtop-title">
-            <span className="mtop-subj">{page === 'dashboard' ? 'Dashboard' : subject.name}</span>
-            <span className="mtop-mode">
-              {page === 'dashboard'
-                ? 'Overview'
-                : contentMode === 'cards'
-                  ? 'Flashcards'
-                  : contentMode === 'quiz'
-                    ? 'Quiz'
-                    : contentMode === 'papers'
-                      ? 'Past Papers'
-                      : contentMode === 'mock'
-                        ? 'PPE Mock'
-                        : 'Exam Questions'}
-            </span>
-          </div>
-        </div>
+        <TopBar
+          onMenu={() => setSidebarOpen(true)}
+          onHome={() => goPage('dashboard')}
+          onSearch={() => setPaletteOpen(true)}
+          notices={notices}
+          profileName={displayName}
+          avatar={headerGame.avatar}
+          onProfile={() => setProfileOpen(true)}
+        />
 
-      <main className="main">
+      <main className={'main' + (!extra && page === 'subject' && studying ? ' main-focus' : '')}>
+        {!extra && page === 'subject' && !studying && (
+          <SubjectHeader
+            subject={subject}
+            cardCount={allCards.length}
+            contentMode={contentMode}
+            onChangeMode={(m) => quickAction(m)}
+            showMock={showMock}
+          />
+        )}
         <AnimatePresence mode="wait" initial={false}>
-        <PageTransition key={page === 'dashboard' ? 'dashboard' : `${subjectId}:${contentMode}`}>
-        {page === 'dashboard' ? (
+        <PageTransition key={extra || (page === 'subject' ? `${subjectId}:${contentMode}` : page)}>
+        {extra === 'shop' ? (
+          <Shop onExit={() => setShopOpen(false)} onChange={refreshGame} />
+        ) : extra === 'leaderboard' ? (
+          <Leaderboard user={user} displayName={displayName} onExit={() => setLeaderboardOpen(false)} />
+        ) : extra === 'profile' ? (
+          <Profile
+            name={displayName}
+            onExit={() => setProfileOpen(false)}
+            onOpenShop={() => setShopOpen(true)}
+            onOpenLeaderboard={() => setLeaderboardOpen(true)}
+            onSaveName={saveName}
+          />
+        ) : page === 'analytics' ? (
+          <Analytics
+            subjectOrder={SUBJECT_ORDER}
+            subjects={SUBJECTS}
+            progressBySubject={progressBySubject}
+            currentSubjectId={subjectId}
+            activityTick={activityTick}
+            onOpenSubject={openSubject}
+            onOpenTopic={openTopic}
+          />
+        ) : page === 'subjects' ? (
+          <SubjectsPage
+            subjectOrder={SUBJECT_ORDER}
+            subjects={SUBJECTS}
+            progressBySubject={progressBySubject}
+            dueBySubject={dueBySubject}
+            onOpenSubject={openSubject}
+          />
+        ) : page === 'flashcards' ? (
+          <ReviewPage
+            subjectOrder={SUBJECT_ORDER}
+            subjects={SUBJECTS}
+            progressBySubject={progressBySubject}
+            activityTick={activityTick}
+            dueBySubject={dueBySubject}
+            onReviewDue={reviewDue}
+            onOpenTopic={openTopic}
+            onOpenSubjects={() => goPage('subjects')}
+          />
+        ) : page === 'settings' ? (
+          <Settings
+            themePref={themePref}
+            onThemePref={changeTheme}
+            dailyGoal={dailyGoal}
+            onDailyGoal={changeDailyGoal}
+            name={displayName}
+            email={user ? user.email : null}
+            onSaveName={saveName}
+            onOpenProfile={() => setProfileOpen(true)}
+            planLabel={
+              isOwner
+                ? 'Owner account'
+                : paid
+                  ? 'Subscribed'
+                  : isGuest
+                    ? 'Guest'
+                    : onTrial
+                      ? `Free trial — ${trial.daysLeft} ${trial.daysLeft === 1 ? 'day' : 'days'} left`
+                      : 'Free trial ended'
+            }
+            planDetail={
+              subscribed
+                ? 'You have full access to every subject'
+                : isGuest
+                  ? `Guests get the first flashcard in each topic. Create a free account for a ${TRIAL_DAYS}-day free trial of everything`
+                  : `Full access is ${PRICE_MONTHLY} a month after the trial`
+            }
+            onUpgrade={subscribed ? undefined : promptUnlock}
+            upgradeLabel={user ? `Subscribe — ${PRICE_MONTHLY}/month` : `Start ${TRIAL_DAYS}-day free trial`}
+            portalLink={user && !isOwner && paid && STRIPE_PORTAL_LINK ? STRIPE_PORTAL_LINK : undefined}
+            syncLabel={syncLabel}
+            syncing={syncState.status === 'saving'}
+            onBackup={user ? backupNow : undefined}
+            subjectName={subject.name}
+            onResetSubject={resetSubject}
+            onContact={() => setContactOpen(true)}
+            onSignOut={user || subscribed ? signOut : undefined}
+            signOutLabel={user ? 'Sign out' : 'Lock'}
+            onDeleteAccount={user ? handleDeleteAccount : undefined}
+            onOpenAdmin={user && isOwner ? () => setAdminOpen(true) : undefined}
+          />
+        ) : page === 'dashboard' ? (
           <Dashboard
             displayName={displayName}
             subjectOrder={SUBJECT_ORDER}
             subjects={SUBJECTS}
             progressBySubject={progressBySubject}
-            game={game}
-            currencyIcon={CURRENCY.icon}
             currentSubjectId={subjectId}
-            readOnly={false}
             activityTick={activityTick}
-            onOpenSubject={openSubject}
-            onQuickAction={quickAction}
+            dailyGoal={dailyGoal}
             dueBySubject={dueBySubject}
+            dueByDay={dueByDay}
+            profile={{ level: game.level, rank: game.rank.name, avatar: headerGame.avatar }}
+            onOpenSubject={openSubject}
+            onOpenTopic={openTopic}
             onReviewDue={reviewDue}
+            onOpenSubjects={() => goPage('subjects')}
+            onOpenProgress={() => goPage('analytics')}
+            onOpenSettings={() => goPage('settings')}
+            onOpenProfile={() => setProfileOpen(true)}
           />
         ) : contentMode === 'mock' && showMock && view !== 'study' ? (
           <MockTopicsView
@@ -1071,15 +1351,25 @@ export default function App() {
             <QuestionsView
               subjectId={subjectId}
               isFree={isFree}
-              isUnlocked={(section) => freeSets.isUnlocked(setKey.exam(subjectId, section))}
+              guest={isGuest}
+              isUnlocked={(section) => setOpen(setKey.exam(subjectId, section))}
               onGate={(section) =>
                 requestSet({ key: setKey.exam(subjectId, section), label: section, kind: 'exam' }, () => {})
               }
             />
           ) : (
-            <p className="admin-empty">
-              Exam questions for {subject.name} are coming soon — they’re being added subject by subject.
-            </p>
+            <div className="panel">
+              <Empty
+                title="Exam questions are on their way"
+                action={
+                  <button type="button" className="btn" onClick={() => quickAction('quiz')}>
+                    Take a quiz instead
+                  </button>
+                }
+              >
+                {subject.name} doesn&apos;t have exam-style questions yet. Its flashcards and quizzes are ready to use.
+              </Empty>
+            </div>
           )
         ) : contentMode === 'quiz' ? (
           <QuizView
@@ -1117,7 +1407,7 @@ export default function App() {
                   if (mineOnly) return startSession(code) // your own cards are always free
                   const t = subject.topics.find((x) => x.code === code)
                   requestSet(
-                    { key: setKey.cards(subjectId, code), label: t ? `${code} ${t.name}` : code, kind: 'cards' },
+                    { key: setKey.cards(subjectId, code), label: t ? `${code} ${t.name}` : code, kind: 'cards', guestPreview: true },
                     () => startSession(code),
                   )
                 }}
@@ -1131,11 +1421,11 @@ export default function App() {
                 topicFreeState={(code) =>
                   !isFree
                     ? null
-                    : freeSets.isUnlocked(setKey.cards(subjectId, code))
+                    : isGuest
+                      ? 'preview'
+                    : setOpen(setKey.cards(subjectId, code))
                       ? 'unlocked'
-                      : freeSets.left === 0
-                        ? 'locked'
-                        : null
+                      : 'locked'
                 }
                 custom={custom}
                 onAddCustom={addCustomCard}
@@ -1165,11 +1455,14 @@ export default function App() {
                 onPrev={prev}
                 onMark={mark}
                 onShuffle={shuffle}
+                leaving={leaveDir}
+                guest={isGuest}
                 locked={
+                  isGuest ? guestLocked :
                   isFree &&
                   session.topicCode !== 'DUE' &&
                   session.topicCode !== 'MOCK' &&
-                  !freeSets.isUnlocked(setKey.cards(subjectId, session.topicCode))
+                  !setOpen(setKey.cards(subjectId, session.topicCode))
                 }
                 onUnlock={promptUnlock}
               />
@@ -1182,15 +1475,16 @@ export default function App() {
       </main>
 
       <footer className="footer">
-        <span>
+        <span className="footer-brand"><LogoMark size={18} /> Grade Lab</span>
+        <span className="footer-note">
           {user ? (
             <>
               Signed in as {user.email}{isOwner ? ' (owner)' : ''}
               <span className="dotsep"> · </span>
               <span className={'sync-status ' + syncState.status}>{syncLabel}</span>
             </>
-          ) : isFree ? (
-            'Free plan — progress saves on this device. Create a free account to keep it everywhere.'
+          ) : !subscribed ? (
+            'Progress saves on this device. Create a free account to keep it everywhere.'
           ) : (
             'Progress saves automatically in this browser, per subject.'
           )}
@@ -1199,43 +1493,49 @@ export default function App() {
           <button className="link-btn" onClick={() => setContactOpen(true)}>Contact</button>
           <a className="link-btn" href="./privacy.html" target="_blank" rel="noopener">Privacy</a>
           <a className="link-btn" href="./terms.html" target="_blank" rel="noopener">Terms</a>
-          {isFree && (
-            <button className="link-btn" onClick={promptUnlock}>
-              {user ? 'Get full access' : 'Create free account'}
-            </button>
-          )}
-          {user && (
-            <button className="link-btn" onClick={backupNow} disabled={syncState.status === 'saving'}>
-              {syncState.status === 'saving' ? '⟳ Backing up…' : '⟳ Back up now'}
-            </button>
-          )}
-          {user && isOwner && (
-            <button className="link-btn" onClick={() => setAdminOpen(true)}>🛠 Dashboard</button>
-          )}
-          {user && !isOwner && hasAccess && STRIPE_PORTAL_LINK && (
-            <a className="link-btn" href={STRIPE_PORTAL_LINK} target="_blank" rel="noreferrer">
-              Manage subscription
-            </a>
-          )}
-          <button className="link-btn" onClick={resetSubject}>
-            Reset this subject
-          </button>
-          {(user || !isFree) && (
-            <button className="link-btn" onClick={signOut}>
-              {user ? 'Sign out' : 'Lock'}
-            </button>
-          )}
+          <button className="link-btn" onClick={() => goPage('settings')}>Settings</button>
         </span>
       </footer>
       </div>
       </div>
 
+      {(extra || !(page === 'subject' && studying)) && (
+        <nav className="tabbar" aria-label="Main">
+          {[
+            ['dashboard', 'Home', <IconHome key="i" size={20} />],
+            ['subjects', 'Subjects', <IconSubjects key="i" size={20} />],
+            ['flashcards', 'Review', <IconReview key="i" size={20} />],
+            ['analytics', 'Progress', <IconChart key="i" size={20} />],
+          ].map(([p, label, icon]) => (
+            <button
+              key={p}
+              type="button"
+              className={'tabbar-item' + (!extra && page === p ? ' active' : '')}
+              aria-current={!extra && page === p ? 'page' : undefined}
+              onClick={() => goPage(p)}
+            >
+              {icon}
+              <span>{label}</span>
+              {p === 'flashcards' && dueTotal > 0 && <i className="tabbar-dot" aria-hidden="true" />}
+            </button>
+          ))}
+          <button type="button" className="tabbar-item" onClick={() => setSidebarOpen(true)}>
+            <IconMenu size={20} />
+            <span>More</span>
+          </button>
+        </nav>
+      )}
+
+      <AnimatePresence>
+        {paletteOpen && <CommandPalette commands={commands} onClose={() => setPaletteOpen(false)} />}
+      </AnimatePresence>
+
       <AnimatePresence>
         {setRequest && (
           <UnlockSetModal
             request={setRequest}
-            used={freeSets.used}
-            onConfirm={confirmSet}
+            signedIn={!!user}
+            guest={isGuest}
             onUpgrade={upgradeFromSet}
             onClose={closeSet}
           />
@@ -1243,9 +1543,10 @@ export default function App() {
       </AnimatePresence>
 
       <AnimatePresence>
-        {isSupabaseConfigured && user && !hasAccess && paywallOpen && (
+        {isSupabaseConfigured && user && !subscribed && paywallOpen && (
           <Paywall
             email={user.email}
+            trialDaysLeft={onTrial ? trial.daysLeft : 0}
             onClose={() => setPaywallOpen(false)}
             onRefresh={refreshPaid}
             onSignOut={signOut}
@@ -1258,17 +1559,12 @@ export default function App() {
         {contactOpen && (
           <motion.div
             className="modal-overlay"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            {...overlayMotion}
             onClick={() => setContactOpen(false)}
           >
             <motion.div
               className="modal-card"
-              initial={{ opacity: 0, y: 20, scale: 0.97 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 10, scale: 0.98 }}
-              transition={{ duration: 0.3, ease: [0.2, 0.7, 0.2, 1] }}
+              {...sheetMotion}
               onClick={(e) => e.stopPropagation()}
             >
               <button
@@ -1299,16 +1595,6 @@ export default function App() {
               </div>
             </motion.div>
           </motion.div>
-        )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {welcome && (
-          <WelcomeSplash
-            name={welcome.name}
-            quote={welcome.quote}
-            onDone={() => setWelcome(null)}
-          />
         )}
       </AnimatePresence>
 

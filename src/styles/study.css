@@ -1,0 +1,120 @@
+/* Flashcards. The card is the page: a deck on the table, a track above it
+   showing every card, and two answers below it. */
+
+.study { display: flex; flex-direction: column; max-width: 720px; margin: 0 auto; }
+
+.study-head { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-5); }
+.study-head > .btn.ghost { margin-left: -8px; }
+.study-title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
+.study-title h1 { margin: 0; font-size: var(--fs-lg); font-weight: var(--fw-semibold); letter-spacing: -0.015em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.study-tools { display: flex; align-items: center; gap: 4px; }
+
+/* ----------------------------------------------------------- Progress */
+.study-progress { margin-bottom: var(--space-5); }
+.study-count { display: flex; justify-content: space-between; gap: var(--space-3); margin: 8px 0 0; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--faint); }
+.study-tally b { font-weight: var(--fw-medium); color: var(--dim); }
+.study-tally b.is-known { color: var(--known); }
+.study-tally b.is-learning { color: var(--learning-text); }
+.study-count i { margin: 0 2px; font-style: normal; opacity: 0.5; }
+
+/* -------------------------------------------------------------- Stage */
+.study-stage { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); }
+.study-arrow { background: var(--bg-1); border: 1px solid var(--line-2); }
+.study-slot { position: relative; min-width: 0; }
+/* The rest of the deck, underneath the top card. */
+.study-slot:has(.flashcard-wrap)::before,
+.study-slot:has(.flashcard-wrap)::after { content: ''; position: absolute; background: var(--tile); border: 1px solid var(--line); border-radius: var(--radius-tile); }
+.study-slot:has(.flashcard-wrap)::before { inset: 14px 22px -12px; opacity: 0.55; }
+.study-slot:has(.flashcard-wrap)::after { inset: 7px 11px -6px; }
+
+.flashcard-wrap { position: relative; z-index: 1; touch-action: pan-y; }
+.flashcard { position: relative; width: 100%; min-height: 340px; border-radius: var(--radius-tile); cursor: pointer; perspective: 1600px; -webkit-tap-highlight-color: transparent; }
+.flashcard-inner { position: relative; width: 100%; min-height: 340px; transform-style: preserve-3d; transition: transform 0.5s cubic-bezier(0.3, 0, 0.2, 1); }
+.flashcard.flipped .flashcard-inner { transform: rotateY(180deg); }
+
+.face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  padding: var(--space-12) clamp(var(--space-5), 6vw, var(--space-12));
+  overflow-y: auto;
+  text-align: center;
+  background: var(--bg-1);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-tile);
+  box-shadow: var(--shadow-pop);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+/* The question side carries the subject's colour along its top edge; the
+   answer side is washed with it, so the two sides read differently. */
+.face.front { border-top: 3px solid var(--subj, var(--accent)); }
+.face.back {
+  background: color-mix(in srgb, var(--subj, var(--accent)) 6%, var(--bg-1));
+  border-color: color-mix(in srgb, var(--subj, var(--accent)) 45%, var(--line-2));
+  transform: rotateY(180deg);
+}
+.face-badges { position: absolute; top: 18px; left: 20px; display: flex; gap: 6px; }
+.face-label { margin: 0 0 12px; font-family: var(--font-mono); font-size: 11px; font-weight: var(--fw-medium); letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
+.face.back .face-label { color: var(--subj, var(--accent)); }
+.face-text { max-width: 44ch; margin: 0; }
+.face-text.q { font-size: clamp(21px, 2.9vw, 27px); font-weight: var(--fw-semibold); letter-spacing: -0.025em; line-height: 1.25; text-wrap: balance; }
+.face-text.a { font-size: clamp(16px, 2.1vw, 18.5px); line-height: 1.6; text-wrap: pretty; }
+.face-hint { position: absolute; right: 0; bottom: 14px; left: 0; margin: 0; font-size: var(--fs-xs); color: var(--faint); }
+
+.face-lock { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 40ch; color: var(--dim); cursor: default; }
+.face-lock-title { margin: 4px 0 0; font-size: var(--fs-lg); font-weight: var(--fw-semibold); color: var(--text); }
+.face-lock-text { margin: 0 0 8px; font-size: var(--fs-base); }
+
+/* Labels that fade in as the card is dragged. */
+.swipe-label { position: absolute; top: 16px; z-index: 3; padding: 4px 10px; font-family: var(--font-mono); font-size: 11px; font-weight: var(--fw-medium); letter-spacing: 0.06em; text-transform: uppercase; color: #fff; border-radius: var(--radius-sm); pointer-events: none; }
+.swipe-label.is-known { left: 16px; background: var(--known); rotate: -4deg; }
+.swipe-label.is-learning { right: 16px; background: var(--learning); rotate: 4deg; }
+
+/* ------------------------------------------------------------ Answers */
+.study-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-top: var(--space-8); }
+.btn.mark { height: 56px; font-size: 15.5px; font-weight: var(--fw-semibold); }
+.btn.mark.is-learning {
+  color: color-mix(in srgb, var(--learning) 72%, var(--text));
+  background: color-mix(in srgb, var(--learning) 13%, var(--bg-1));
+  border-color: color-mix(in srgb, var(--learning) 42%, transparent);
+}
+.btn.mark.is-learning:hover:not(:disabled) { background: color-mix(in srgb, var(--learning) 21%, var(--bg-1)); border-color: var(--learning); }
+.btn.mark.is-known { color: #fff; background: var(--known); border-color: transparent; }
+.btn.mark.is-known:hover:not(:disabled) { background: color-mix(in srgb, var(--known) 88%, #000); border-color: transparent; }
+[data-theme='dark'] .btn.mark.is-known { color: var(--bg); }
+
+.study-hint { margin: var(--space-4) 0 0; font-size: var(--fs-xs); color: var(--faint); text-align: center; }
+.study-hint i { margin: 0 4px; font-style: normal; opacity: 0.5; }
+.study-hint.touch { display: none; }
+
+@media (hover: none) {
+  .study-hint.keys { display: none; }
+  .study-hint.touch { display: block; }
+}
+@media (max-width: 720px) {
+  .study { min-height: calc(100dvh - var(--topbar-h) - var(--space-4)); }
+  .study-head { flex-wrap: wrap; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-4); }
+  .study-title { order: 3; flex-basis: 100%; }
+  .study-tools { margin-left: auto; }
+  /* The card takes the full width; the arrows sit under it. */
+  .study-stage { grid-template-columns: 1fr 1fr; gap: var(--space-5) var(--space-3); }
+  .study-slot { grid-column: 1 / -1; grid-row: 1; }
+  .study-arrow:last-of-type { justify-self: end; }
+  .flashcard, .flashcard-inner { min-height: 300px; }
+  .face { padding: var(--space-10) var(--space-5); }
+  /* The two answers stay within reach of a thumb. */
+  .study-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin: auto calc(var(--space-4) * -1) 0;
+    padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+  }
+  .study-hint { margin: var(--space-3) 0; }
+}

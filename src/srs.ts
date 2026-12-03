@@ -85,6 +85,26 @@ export function dueCards<T extends { id: string }>(
   return withDue.map((x) => x.card)
 }
 
+/** How many cards fall due on each of the next `days` days, today first.
+    Anything already overdue is counted under today. */
+export function dueByDay(
+  cards: { id: string }[],
+  progress: Record<string, CardStatus>,
+  schedule: Schedule,
+  anchor: number,
+  today: number,
+  days: number,
+): number[] {
+  const out = Array.from({ length: days }, () => 0)
+  for (const card of cards) {
+    const e = effectiveEntry(card.id, progress[card.id], schedule, anchor)
+    if (!e) continue
+    const i = Math.max(0, e.due - today)
+    if (i < days) out[i]++
+  }
+  return out
+}
+
 /** Per card, keep the entry that was reviewed most recently (later due wins; then higher step). */
 export function mergeSchedules(
   a: Record<string, Schedule> = {},

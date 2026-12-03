@@ -5,7 +5,6 @@ export default {
   id: "citizenship",
   name: "Citizenship Studies",
   spec: "Edexcel 1CS0",
-  icon: "⚖️",
   onlyCode: "NA",
   onlyBadge: "",
   onlyFilterLabel: "",

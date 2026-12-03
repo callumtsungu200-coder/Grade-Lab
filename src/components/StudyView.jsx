@@ -1,6 +1,18 @@
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion } from 'motion/react'
 import Flashcard from './Flashcard.jsx'
+import Empty from './Empty'
+import { IconArrowLeft, IconChevronLeft, IconChevronRight, IconShuffle } from './icons'
+import { Meter, Track } from '../ui/progress'
 
+// Above this many cards a segment per card is too fine to read; show one bar.
+const TRACK_LIMIT = 60
+
+/**
+ * The flashcard screen. One card at a time, with a track above it showing
+ * every card in the deck (green once known, amber while learning), so each
+ * mark visibly moves the deck forward. Cards can be flipped with a tap or
+ * Space, and marked with the two buttons, K / J, or a swipe.
+ */
 export default function StudyView({
   subject,
   session,
@@ -14,11 +26,14 @@ export default function StudyView({
   onPrev,
   onMark,
   onShuffle,
+  leaving = null,
   locked = false,
+  guest = false,
   onUnlock,
 }) {
   const total = session.cards.length
-  const card = total ? session.cards[Math.min(session.index, total - 1)] : null
+  const index = Math.min(session.index, Math.max(0, total - 1))
+  const card = total ? session.cards[index] : null
   const topicName =
     session.topicCode === 'ALL'
       ? 'Every topic'
@@ -27,99 +42,103 @@ export default function StudyView({
         : session.topicCode === 'MOCK'
           ? session.title
           : (subject.topics.find((t) => t.code === session.topicCode)?.name ?? '')
-  const pillCode = session.topicCode === 'ALL' ? 'ALL' : session.topicCode === 'MOCK' ? 'PPE' : session.topicCode
+  const code = session.topicCode === 'ALL' ? 'All' : session.topicCode === 'DUE' ? 'Review' : session.topicCode === 'MOCK' ? 'PPE' : session.topicCode
+  const filterable = session.topicCode !== 'DUE' && session.topicCode !== 'MOCK'
 
-  const cardWithStatus = card ? { ...card, status: progress[card.id] } : null
+  // How this deck stands right now.
+  const marks = session.cards.map((c) => progress[c.id])
+  const knownN = marks.filter((m) => m === 'known').length
+  const learnN = marks.filter((m) => m === 'learning').length
+  const leftN = Math.max(0, total - knownN - learnN)
 
   return (
-    <section className="study">
-      <div className="study-head">
+    <section className="study" data-subj={subject.id}>
+      <header className="study-head">
         <button className="btn ghost" onClick={onBack}>
-          ← Topics
+          <IconArrowLeft size={15} /> Topics
         </button>
         <div className="study-title">
-          <span className="pill">{pillCode}</span>
-          <span className="study-topic-name">{topicName}</span>
+          <span className="tag">{code}</span>
+          <h1>{topicName}</h1>
         </div>
         <div className="study-tools">
-          {session.topicCode !== 'DUE' && session.topicCode !== 'MOCK' && (
-            <select value={mode} onChange={(e) => onChangeMode(e.target.value)} aria-label="Filter cards">
+          {filterable && (
+            <select className="select" value={mode} onChange={(e) => onChangeMode(e.target.value)} aria-label="Filter cards">
               <option value="all">All cards</option>
               <option value="learning">Learning + new</option>
               <option value="unseen">Not seen only</option>
               <option value="known">Known only</option>
             </select>
           )}
-          <button className="btn ghost icon" onClick={onShuffle} title="Shuffle" aria-label="Shuffle">
-            ⤨
+          <button className="icon-btn" onClick={onShuffle} title="Shuffle" aria-label="Shuffle">
+            <IconShuffle size={16} />
           </button>
         </div>
+      </header>
+
+      <div className="study-progress">
+        {total > 0 && total <= TRACK_LIMIT ? (
+          <Track marks={marks} current={index} label={`${knownN} known, ${learnN} learning, ${leftN} not marked`} />
+        ) : (
+          <Meter known={knownN} learning={learnN} total={total} />
+        )}
+        <p className="study-count">
+          <span>
+            Card {total ? index + 1 : 0} of {total}
+          </span>
+          <span className="study-tally">
+            <b className="is-known">{knownN}</b> known <i>·</i> <b className="is-learning">{learnN}</b> learning <i>·</i> <b>{leftN}</b> to go
+          </span>
+        </p>
       </div>
 
-      <div className="progress-line">
-        <motion.div
-          className="progress-fill"
-          animate={{ width: total ? ((session.index + 1) / total) * 100 + '%' : '0%' }}
-          transition={{ duration: 0.3, ease: [0.2, 0.7, 0.2, 1] }}
-        />
-      </div>
-      <p className="counter">
-        {total ? session.index + 1 : 0} <span>/</span> {total}
-      </p>
-
-      <div className="card-stage">
-        <button className="nav-arrow" onClick={onPrev} aria-label="Previous card" disabled={!total || session.index === 0}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="m15 6-6 6 6 6" />
-          </svg>
+      <div className="study-stage">
+        <button className="icon-btn study-arrow" onClick={onPrev} aria-label="Previous card" disabled={!total || index === 0}>
+          <IconChevronLeft size={18} />
         </button>
 
-        <div className="card-slot">
-          <AnimatePresence mode="wait" initial={false}>
-            {cardWithStatus ? (
+        <div className="study-slot">
+          <AnimatePresence mode="wait" initial={false} custom={leaving}>
+            {card ? (
               <Flashcard
-                key={cardWithStatus.id}
-                card={cardWithStatus}
-                subject={subject}
+                key={card.id}
+                card={{ ...card, status: progress[card.id] }}
                 flipped={flipped}
                 onFlip={() => setFlipped((f) => !f)}
+                subject={subject}
                 locked={locked}
+                guest={guest}
                 onUnlock={onUnlock}
+                onSwipe={onMark}
               />
             ) : (
-              <motion.div
-                key="empty"
-                className="empty-card"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-              >
-                <p className="empty-title">Nothing to show here</p>
-                <p className="empty-sub">No cards match this filter. Try another filter or topic.</p>
+              <motion.div key="empty" className="panel" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <Empty title="No cards match this filter" compact>
+                  Try another filter, or go back and pick a different topic.
+                </Empty>
               </motion.div>
             )}
           </AnimatePresence>
         </div>
 
-        <button className="nav-arrow" onClick={onNext} aria-label="Next card" disabled={!total || session.index >= total - 1}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="m9 6 6 6-6 6" />
-          </svg>
+        <button className="icon-btn study-arrow" onClick={onNext} aria-label="Next card" disabled={!total || index >= total - 1}>
+          <IconChevronRight size={18} />
         </button>
       </div>
 
-      <div className="mark-row">
-        <motion.button className="btn learning" onClick={() => onMark('learning')} whileTap={{ scale: 0.97 }} disabled={!total}>
+      <div className="study-actions">
+        <button className="btn mark is-learning" onClick={() => onMark('learning')} disabled={!total}>
           Still learning
-        </motion.button>
-        <motion.button className="btn known" onClick={() => onMark('known')} whileTap={{ scale: 0.97 }} disabled={!total}>
+        </button>
+        <button className="btn mark is-known" onClick={() => onMark('known')} disabled={!total}>
           I know this
-        </motion.button>
+        </button>
       </div>
 
-      <p className="kbd-hint">
-        <kbd>Space</kbd> flip <span>·</span> <kbd>←</kbd> <kbd>→</kbd> move <span>·</span> <kbd>K</kbd> know <span>·</span> <kbd>J</kbd> learning
+      <p className="study-hint keys">
+        <kbd>Space</kbd> flip <i>·</i> <kbd>←</kbd> <kbd>→</kbd> move <i>·</i> <kbd>K</kbd> know <i>·</i> <kbd>J</kbd> learning
       </p>
+      <p className="study-hint touch">Tap to flip. Swipe right if you know it, left if you&apos;re still learning.</p>
     </section>
   )
 }

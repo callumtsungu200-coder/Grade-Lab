@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react"
-import { motion, AnimatePresence } from "framer-motion"
+import { motion, AnimatePresence } from "motion/react"
+import { overlayMotion, sheetMotion } from "../ui/motion"
+import { IconArrowLeft, IconArrowRight, IconClose, IconEdit, IconRefresh, IconTrash } from "./icons"
 import { fetchAllProfiles, updateProfileAccess, deleteUser, updateUserDetails } from "../supabaseClient.js"
-import { OWNER_EMAILS } from "../supabaseConfig.js"
+import { OWNER_EMAILS, PRICE_MONTHLY } from "../supabaseConfig.js"
 
 // Password gate for the destructive "remove account" action. This is a
 // convenience confirmation only — the real protection is that the database
@@ -20,6 +22,18 @@ function currentValue(p) {
   if (!p.paid) return "free"
   return OPTIONS.some((o) => o.value === p.plan) ? p.plan : "comp"
 }
+
+// The one subscription price, in pence, read from the price customers are
+// shown ("99p" is pence; "£1.49" or a bare "1.49" is pounds). Used only for
+// the revenue estimate, so the estimate can't drift from the real price.
+function priceInPence(label) {
+  const text = String(label)
+  const amount = parseFloat(text.replace(/[^\d.]/g, ""))
+  if (!Number.isFinite(amount)) return null
+  const inPence = /\d\s*p\b/i.test(text) && !text.includes("£")
+  return Math.round(inPence ? amount : amount * 100)
+}
+const MONTHLY_PENCE = priceInPence(PRICE_MONTHLY)
 
 function fullName(p) {
   const n = `${p.first_name || ""} ${p.last_name || ""}`.trim()
@@ -168,7 +182,9 @@ export default function AdminDashboard({ user, onExit }) {
     const paying = rows.filter((r) => r.paid && r.plan !== "comp").length
     const monthly = rows.filter((r) => r.paid && r.plan === "monthly").length
     const annual = rows.filter((r) => r.paid && r.plan === "annual").length
-    const mrr = monthly * 2.99 + annual * (19.99 / 12)
+    // There is one plan, so every paying account is counted at its monthly
+    // price. This is a guess from the paid flags, not money Stripe has taken.
+    const mrr = MONTHLY_PENCE === null ? null : (paying * MONTHLY_PENCE) / 100
     return { total, paying, monthly, annual, mrr }
   }, [rows])
 
@@ -178,49 +194,59 @@ export default function AdminDashboard({ user, onExit }) {
     return (
       <div className="admin">
         <div className="admin-inner">
-          <p className="gate-error">This dashboard is for the owner account only.</p>
-          <button className="btn" onClick={onExit}>← Back</button>
+          <p className="form-error">This dashboard is for the owner account only.</p>
+          <button type="button" className="btn" onClick={onExit}><IconArrowLeft size={14} /> Back</button>
         </div>
       </div>
     )
   }
 
+  const statCards = [
+    ["Accounts", stats.total],
+    ["Paying", stats.paying],
+    ["Monthly", stats.monthly],
+    ["Annual", stats.annual],
+    [`Est. monthly (${PRICE_MONTHLY} × paying)`, stats.mrr === null ? "—" : `£${stats.mrr.toFixed(2)}`],
+  ]
+
   return (
     <div className="admin">
       <div className="admin-inner">
-        <header className="admin-head">
+        <header className="page-head">
           <div>
-            <h1 className="admin-title">Owner Dashboard</h1>
-            <p className="admin-sub">Signed in as {user.email}</p>
+            <h1 className="page-title">Owner dashboard</h1>
+            <p className="page-sub">Signed in as {user.email}</p>
           </div>
           <div className="admin-head-actions">
-            <button className="btn ghost" onClick={load} disabled={loading}>↻ Refresh</button>
-            <button className="btn" onClick={onExit}>Study mode →</button>
+            <button type="button" className="btn ghost" onClick={load} disabled={loading}><IconRefresh size={14} /> Refresh</button>
+            <button type="button" className="btn" onClick={onExit}>Back to studying <IconArrowRight size={14} /></button>
           </div>
         </header>
 
         <div className="admin-stats">
-          <div className="stat-card"><span className="stat-num">{stats.total}</span><span className="stat-label">Accounts</span></div>
-          <div className="stat-card"><span className="stat-num">{stats.paying}</span><span className="stat-label">Paying</span></div>
-          <div className="stat-card"><span className="stat-num">{stats.monthly}</span><span className="stat-label">Monthly</span></div>
-          <div className="stat-card"><span className="stat-num">{stats.annual}</span><span className="stat-label">Annual</span></div>
-          <div className="stat-card"><span className="stat-num">£{stats.mrr.toFixed(2)}</span><span className="stat-label">Est. monthly</span></div>
+          {statCards.map(([label, value]) => (
+            <div className="panel admin-stat" key={label}>
+              <span className="eyebrow">{label}</span>
+              <span className="figure">{value}</span>
+            </div>
+          ))}
         </div>
 
         <input
-          className="gate-input admin-search"
-          placeholder="Search by name or email…"
+          className="input admin-search"
+          placeholder="Search by name or email"
+          aria-label="Search accounts by name or email"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
 
-        {error && <p className="gate-error">{error}</p>}
+        {error && <p className="form-error">{error}</p>}
         {loading ? (
           <p className="admin-empty">Loading accounts…</p>
         ) : filtered.length === 0 ? (
           <p className="admin-empty">No accounts found.</p>
         ) : (
-          <div className="admin-table-wrap">
+          <div className="panel flush admin-table-wrap">
             <table className="admin-table">
               <thead>
                 <tr>
@@ -228,7 +254,7 @@ export default function AdminDashboard({ user, onExit }) {
                   <th>Email</th>
                   <th>Joined</th>
                   <th>Access</th>
-                  <th></th>
+                  <th><span className="admin-sr">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -243,21 +269,26 @@ export default function AdminDashboard({ user, onExit }) {
                           value={currentValue(r)}
                           onChange={(e) => changeAccess(r, e.target.value)}
                           disabled={savingId === r.id}
+                          aria-label={`Access for ${r.email || fullName(r)}`}
                         >
                           {OPTIONS.map((o) => (
                             <option key={o.value} value={o.value}>{o.label}</option>
                           ))}
                         </select>
-                        {savingId === r.id && <span className="saving-dot">saving…</span>}
+                        {savingId === r.id && <span className="saving-dot">Saving…</span>}
                       </span>
                     </td>
-                    <td data-label="" className="admin-remove-cell">
+                    <td data-label="" className="admin-actions-cell">
                       {ownerSet.includes((r.email || "").toLowerCase()) ? (
-                        <span className="owner-tag">Owner</span>
+                        <span className="tag">Owner</span>
                       ) : (
                         <div className="row-actions">
-                          <button className="btn-edit" onClick={() => openEdit(r)}>✏️ Edit</button>
-                          <button className="btn-remove" onClick={() => openDelete(r)}>🗑</button>
+                          <button type="button" className="icon-btn" onClick={() => openEdit(r)} aria-label={`Edit ${r.email}`} title="Edit">
+                            <IconEdit size={15} />
+                          </button>
+                          <button type="button" className="icon-btn admin-remove" onClick={() => openDelete(r)} aria-label={`Remove ${r.email}`} title="Remove">
+                            <IconTrash size={15} />
+                          </button>
                         </div>
                       )}
                     </td>
@@ -270,53 +301,32 @@ export default function AdminDashboard({ user, onExit }) {
 
         <p className="admin-note">
           Changes save instantly. Access is enforced by the database — only this owner account can view, edit or remove other accounts.
+          {" "}Est. monthly is an estimate, not Stripe revenue: it counts every Paying account at {PRICE_MONTHLY} a month, whatever Stripe actually collected.
         </p>
       </div>
 
       <AnimatePresence>
         {editRow && (
-          <motion.div
-            className="modal-overlay"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={closeEdit}
-          >
-            <motion.div
-              className="modal-card del-modal"
-              initial={{ opacity: 0, y: 20, scale: 0.97 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 10, scale: 0.98 }}
-              transition={{ duration: 0.26, ease: [0.2, 0.7, 0.2, 1] }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button className="modal-close" onClick={closeEdit} aria-label="Close">✕</button>
-              <h2 style={{ marginTop: 0 }}>Edit account</h2>
-              <label className="del-label">First name</label>
-              <input
-                className="gate-input"
-                type="text"
-                value={form.first_name}
-                onChange={(e) => setForm((f) => ({ ...f, first_name: e.target.value }))}
-              />
-              <label className="del-label" style={{ marginTop: 12 }}>Last name</label>
-              <input
-                className="gate-input"
-                type="text"
-                value={form.last_name}
-                onChange={(e) => setForm((f) => ({ ...f, last_name: e.target.value }))}
-              />
-              <label className="del-label" style={{ marginTop: 12 }}>Email (login)</label>
-              <input
-                className="gate-input"
-                type="email"
-                value={form.email}
-                onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-              />
-              {editError && <p className="gate-error">{editError}</p>}
-              <div className="del-actions">
-                <button className="btn" onClick={closeEdit} disabled={savingEdit}>Cancel</button>
-                <button className="btn primary" onClick={saveEdit} disabled={savingEdit}>
+          <motion.div className="modal-overlay" onClick={closeEdit} {...overlayMotion}>
+            <motion.div className="modal-card admin-modal" role="dialog" aria-modal="true" aria-label="Edit account" onClick={(e) => e.stopPropagation()} {...sheetMotion}>
+              <button type="button" className="modal-close" onClick={closeEdit} aria-label="Close"><IconClose size={18} /></button>
+              <h2 className="modal-title">Edit account</h2>
+              <label className="admin-field">
+                <span className="eyebrow">First name</span>
+                <input className="input" type="text" value={form.first_name} onChange={(e) => setForm((f) => ({ ...f, first_name: e.target.value }))} />
+              </label>
+              <label className="admin-field">
+                <span className="eyebrow">Last name</span>
+                <input className="input" type="text" value={form.last_name} onChange={(e) => setForm((f) => ({ ...f, last_name: e.target.value }))} />
+              </label>
+              <label className="admin-field">
+                <span className="eyebrow">Email (login)</span>
+                <input className="input" type="email" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} />
+              </label>
+              {editError && <p className="form-error">{editError}</p>}
+              <div className="admin-modal-actions">
+                <button type="button" className="btn" onClick={closeEdit} disabled={savingEdit}>Cancel</button>
+                <button type="button" className="btn primary" onClick={saveEdit} disabled={savingEdit}>
                   {savingEdit ? "Saving…" : "Save changes"}
                 </button>
               </div>
@@ -327,58 +337,49 @@ export default function AdminDashboard({ user, onExit }) {
 
       <AnimatePresence>
         {pendingDelete && (
-          <motion.div
-            className="modal-overlay"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={closeDelete}
-          >
-            <motion.div
-              className="modal-card del-modal"
-              initial={{ opacity: 0, y: 20, scale: 0.97 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 10, scale: 0.98 }}
-              transition={{ duration: 0.26, ease: [0.2, 0.7, 0.2, 1] }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button className="modal-close" onClick={closeDelete} aria-label="Close">✕</button>
-              <h2 style={{ marginTop: 0 }}>Remove this account?</h2>
+          <motion.div className="modal-overlay" onClick={closeDelete} {...overlayMotion}>
+            <motion.div className="modal-card admin-modal" role="dialog" aria-modal="true" aria-label="Remove this account" onClick={(e) => e.stopPropagation()} {...sheetMotion}>
+              <button type="button" className="modal-close" onClick={closeDelete} aria-label="Close"><IconClose size={18} /></button>
+              <h2 className="modal-title">Remove this account?</h2>
               <p className="del-target">
                 <b>{fullName(pendingDelete)}</b>
                 <span>{pendingDelete.email}</span>
               </p>
-              <p className="del-warn">
-                This permanently deletes their account, progress and leaderboard entry. This cannot be undone.
+              <p className="form-error">
+                This permanently deletes their account, progress and leaderboard entry. It cannot be undone.
               </p>
-              <label className="del-label">1. Type this account's email to confirm: <b>{pendingDelete.email}</b></label>
-              <input
-                className="gate-input"
-                type="email"
-                value={confirmEmail}
-                autoFocus
-                placeholder="Account email"
-                onChange={(e) => { setConfirmEmail(e.target.value); setPwError("") }}
-                onKeyDown={(e) => {
-                  if (e.key === "Escape") closeDelete()
-                }}
-              />
-              <label className="del-label" style={{ marginTop: 12 }}>2. Enter the admin password</label>
-              <input
-                className="gate-input"
-                type="password"
-                value={pw}
-                placeholder="Admin password"
-                onChange={(e) => { setPw(e.target.value); setPwError("") }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") confirmDelete()
-                  if (e.key === "Escape") closeDelete()
-                }}
-              />
-              {pwError && <p className="gate-error">{pwError}</p>}
-              <div className="del-actions">
-                <button className="btn" onClick={closeDelete} disabled={deleting}>Cancel</button>
-                <button className="btn danger" onClick={confirmDelete} disabled={deleting || !pw || !emailMatches}>
+              <label className="admin-field">
+                <span className="eyebrow">1. Type this account&apos;s email to confirm</span>
+                <input
+                  className="input"
+                  type="email"
+                  value={confirmEmail}
+                  autoFocus
+                  placeholder={pendingDelete.email}
+                  onChange={(e) => { setConfirmEmail(e.target.value); setPwError("") }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") closeDelete()
+                  }}
+                />
+              </label>
+              <label className="admin-field">
+                <span className="eyebrow">2. Enter the admin password</span>
+                <input
+                  className="input"
+                  type="password"
+                  value={pw}
+                  placeholder="Admin password"
+                  onChange={(e) => { setPw(e.target.value); setPwError("") }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") confirmDelete()
+                    if (e.key === "Escape") closeDelete()
+                  }}
+                />
+              </label>
+              {pwError && <p className="form-error">{pwError}</p>}
+              <div className="admin-modal-actions">
+                <button type="button" className="btn" onClick={closeDelete} disabled={deleting}>Cancel</button>
+                <button type="button" className="btn danger" onClick={confirmDelete} disabled={deleting || !pw || !emailMatches}>
                   {deleting ? "Removing…" : "Delete account"}
                 </button>
               </div>

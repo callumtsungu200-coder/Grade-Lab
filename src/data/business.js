@@ -5,7 +5,6 @@ export default {
   id: "business",
   name: "Business Studies",
   spec: "AQA 8132",
-  icon: "💼",
   onlyCode: "NA",
   onlyBadge: "",
   onlyFilterLabel: "",

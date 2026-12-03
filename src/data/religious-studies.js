@@ -5,7 +5,6 @@ export default {
   id: "religious-studies",
   name: "Religious Studies",
   spec: "AQA 8062",
-  icon: "☮️",
   onlyCode: "NA",
   onlyBadge: "",
   onlyFilterLabel: "",
