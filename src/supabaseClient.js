@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js"
 import { SUPABASE_URL, SUPABASE_ANON_KEY, isSupabaseConfigured } from "./supabaseConfig.js"
 import { googleNameWhileSaving, saveGoogleNames, settleGoogleTrip } from "./googleSignIn"
+import { leaderboardName } from "./leaderboardName"
 
 export { isSupabaseConfigured }
 
@@ -150,9 +151,10 @@ export async function deleteOwnAccount() {
 
 export async function upsertLeaderboard(entry) {
   if (!supabase || !entry?.id) return { ok: false, error: "No connection." }
-  // A new Google account shows its Google name, never its email, while that
-  // name is still being saved to the account.
-  const name = googleNameWhileSaving(entry.id) ?? entry.name
+  // Every signed-in user can read the board, so the name is never an email
+  // address: an account with no name yet goes on without one. A new Google
+  // account shows its Google name while that is still being saved.
+  const name = leaderboardName(googleNameWhileSaving(entry.id) ?? entry.name)
   const { error } = await supabase
     .from("leaderboard")
     .upsert({ ...entry, name, updated_at: new Date().toISOString() })
@@ -174,5 +176,6 @@ export async function fetchLeaderboard(limit = 50) {
     console.warn("fetchLeaderboard error", error.message)
     return { data: [], error: error.message }
   }
-  return { data: data || [], error: null }
+  // Rows saved before names were checked can still hold an email address.
+  return { data: (data || []).map((row) => ({ ...row, name: leaderboardName(row.name) })), error: null }
 }
