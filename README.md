@@ -22,21 +22,21 @@ I started Grade Lab as a flashcard app for the seven subjects I was revising mys
 
 | Subject | Specification | Topics | Flashcards |
 | --- | --- | ---: | ---: |
-| Mathematics | Edexcel 1MA1 | 32 | 238 |
-| Biology | AQA 8461 | 24 | 428 |
-| Chemistry | AQA 8462 | 45 | 371 |
-| Physics | AQA 8463 | 37 | 266 |
+| Mathematics | Edexcel 1MA1 | 40 | 770 |
+| Biology | AQA 8461 | 24 | 902 |
+| Chemistry | AQA 8462 | 45 | 867 |
+| Physics | AQA 8463 | 39 | 885 |
 | Computer Science | OCR J277 | 11 | 517 |
-| Media Studies | Eduqas | 20 | 910 |
-| History | Edexcel 1HI0 | 15 | 270 |
-| English Literature | AQA 8702 | 12 | 189 |
+| Media Studies | Eduqas | 20 | 1,097 |
+| History | Edexcel 1HI0 | 15 | 856 |
+| English Literature | AQA 8702 | 14 | 507 |
 | English Language | AQA 8700 | 21 | 319 |
-| Business Studies | AQA 8132 | 29 | 197 |
-| Citizenship Studies | Edexcel 1CS0 | 22 | 174 |
-| Religious Studies | AQA 8062 | 58 | 303 |
-| Spanish | AQA 8692 | 23 | 1,146 |
+| Business Studies | AQA 8132 | 30 | 565 |
+| Citizenship Studies | Edexcel 1CS0 | 23 | 564 |
+| Religious Studies | AQA 8062 | 59 | 1,343 |
+| Spanish | AQA 8692 | 33 | 1,843 |
 
-That is 5,328 flashcards, plus 5,298 exam-style questions across 12 subjects, each tagged with a target grade from 4 to 9. The figures come from the data files, and the test suite checks that every card and question is well-formed.
+That is 11,035 flashcards, plus 5,298 exam-style questions across 12 subjects, each tagged with a target grade from 4 to 9. The figures come from the data files, and the test suite checks that every card and question is well-formed.
 
 ## Features
 

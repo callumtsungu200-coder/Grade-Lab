@@ -19,10 +19,10 @@ Until you run it, those features fall back gracefully. Nothing breaks.
 ## 3. Turn on bot protection (after step 1)
 Supabase → **Authentication → Attack Protection → CAPTCHA** → provider **Turnstile** → paste your Cloudflare Turnstile **secret** key. Do this *after* deploying, or sign-in stops working on the live site.
 
-## 4. Legal pages — check them with a parent or guardian
-`public/privacy.html` and `public/terms.html` describe what the app really does. They aren't legal advice. Because you're under 18 and taking payments:
-- Have a parent or guardian read both pages. Consider adding your name or a business name as the operator.
-- The Stripe account should be in an adult's name if you're under 18.
+## 4. Legal pages — check them
+`public/privacy.html` and `public/terms.html` describe what the app really does. They aren't legal advice. Most people using Grade Lab are under 18, so:
+- Check the privacy page against the ICO's Children's code (ico.org.uk → "Age appropriate design code"). It applies to online services that children are likely to use.
+- Consider adding your name or a business name as the operator.
 - Check whether you need to pay the ICO data protection fee (ico.org.uk → "Data protection fee").
 
 ## 5. Get the unfinished content written

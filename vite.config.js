@@ -83,9 +83,27 @@ function pdfProxyDev() {
   }
 }
 
+// One file per subject: its flashcard deck (src/data) and its exam questions
+// (src/questions) go in a chunk of their own. Together they are several MB.
+// Inside the main bundle they took it close to the precache cap below, which
+// fails the build, and any card edit made every user download the whole app
+// again. Split up, each subject is a few hundred KB and a deck edit changes
+// only that subject's file.
+function subjectChunk(id) {
+  const m = id.replace(/\\/g, '/').match(/\/src\/(?:data|questions)\/([a-z-]+)\.js$/)
+  if (!m || m[1] === 'index') return undefined
+  // media-studies-sets.js and spanish-vocab.js belong to their subject's deck.
+  return 'subject-' + m[1].replace(/-(sets|vocab)$/, '')
+}
+
 // Relative base so the built site works from any path (e.g. Netlify drag-and-drop).
 export default defineConfig({
   base: './',
+  build: {
+    rollupOptions: {
+      output: { manualChunks: subjectChunk },
+    },
+  },
   plugins: [
     react(),
     pdfProxyDev(),
@@ -104,9 +122,9 @@ export default defineConfig({
         globPatterns: [
           '**/*.{js,css,html,ico,png,svg,jpg,jpeg,webp,webmanifest,woff,woff2}',
         ],
-        // Grade Lab's main bundle is ~2.5 MB; raise the precache cap so the
-        // whole app installs offline. Trade-off is a slightly larger first
-        // download; fine for a study app people use daily.
+        // The build fails if any file to precache is bigger than this. Each
+        // subject now has its own chunk (see subjectChunk), so every file is
+        // well under it.
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         // Skip Supabase / other API calls — those need the network anyway.
         navigateFallback: 'index.html',
