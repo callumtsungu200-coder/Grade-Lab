@@ -1,19 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="512" height="512">
-  <!-- Grade Lab icon: a drawn G in its orbit, with a planet. No fonts needed. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Grade Lab app icon: the stacked logo on a white rounded square.
+       The PNGs in public/icons are pictures of this file. -->
   <defs>
-    <linearGradient id="orb" x1="4" y1="80" x2="92" y2="16" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#e0a690"/><stop offset="0.5" stop-color="#d3bfb8"/><stop offset="1" stop-color="#c4ccd3"/>
+    <style>@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@900&amp;display=block');
+      .w { font-family: 'Nunito', 'Segoe UI', Arial, sans-serif; font-weight: 900; font-size: 98px; letter-spacing: -3px; }</style>
+    <linearGradient id="orb" x1="15" y1="250" x2="445" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#e0a690"/>
+      <stop offset="0.5" stop-color="#e28157"/>
+      <stop offset="1" stop-color="#d55530"/>
     </linearGradient>
-    <mask id="cut" maskUnits="userSpaceOnUse" x="-10" y="-10" width="116" height="116">
-      <rect x="-10" y="-10" width="116" height="116" fill="#fff"/>
-      <ellipse cx="49.5" cy="46" rx="43" ry="20.5" fill="#000"/>
-      <path transform="rotate(24 48 48)" d="M62.9 35.6 A20 20 0 1 0 68 49 H51" fill="none" stroke="#000" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
+    <mask id="cut" maskUnits="userSpaceOnUse" x="-60" y="-80" width="580" height="450">
+      <rect x="-60" y="-80" width="580" height="450" fill="#fff"/>
+      <ellipse cx="236" cy="135" rx="213" ry="95" fill="#000"/>
+      <g transform="rotate(14 230 145)" fill="#000" stroke="#000" stroke-width="13" stroke-linejoin="round">
+        <text class="w" x="100" y="140">Grade</text>
+        <text class="w" x="148" y="224">Lab</text>
+      </g>
     </mask>
   </defs>
-  <rect width="96" height="96" rx="22" fill="#d55530"/>
-  <g transform="rotate(-24 48 48)">
-    <ellipse cx="48" cy="48" rx="44" ry="25" fill="url(#orb)" mask="url(#cut)"/>
-    <circle cx="86" cy="38" r="6.5" fill="#c4ccd3"/>
+  <rect width="512" height="512" rx="112" fill="#ffffff"/>
+  <g transform="translate(16.8 105.2) scale(1.04)">
+    <g transform="rotate(-14 230 145)">
+      <ellipse cx="230" cy="145" rx="215" ry="108" fill="url(#orb)" mask="url(#cut)"/>
+      <circle cx="419" cy="95" r="16" fill="#d55530"/>
+    </g>
+    <g fill="#171b1f">
+      <text class="w" x="100" y="140">Grade</text>
+      <text class="w" x="148" y="224">Lab</text>
+    </g>
   </g>
-  <path d="M62.9 35.6 A20 20 0 1 0 68 49 H51" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

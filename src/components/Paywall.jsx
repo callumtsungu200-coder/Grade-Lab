@@ -1,5 +1,5 @@
 import { motion } from "motion/react"
-import { LogoMark } from "./Logo.jsx"
+import Logo from "./Logo.jsx"
 import { IconClose } from "./icons"
 import { overlayMotion, sheetMotion } from "../ui/motion"
 import { STRIPE_PAYMENT_LINK_MONTHLY, PRICE_MONTHLY, SUPPORT_EMAIL } from "../supabaseConfig.js"
@@ -29,7 +29,7 @@ export default function Paywall({ email, trialDaysLeft = 0, onClose, onRefresh, 
       >
         <button type="button" className="modal-close" onClick={onClose} aria-label="Close"><IconClose size={18} /></button>
 
-        <LogoMark size={44} />
+        <Logo />
         <span className={"tag " + (onTrial ? "is-accent" : "is-warn")}>
           {onTrial ? `Free trial · ${trialDaysLeft} ${trialDaysLeft === 1 ? "day" : "days"} left` : "Free trial ended"}
         </span>

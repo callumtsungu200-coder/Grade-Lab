@@ -310,7 +310,7 @@ export default function Settings({
       </section>
 
       <div className="set-about">
-        <Logo stacked />
+        <Logo />
         <p>GCSE revision, done properly.</p>
       </div>
 

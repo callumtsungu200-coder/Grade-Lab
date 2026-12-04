@@ -6,8 +6,8 @@
 
 /* ----------------------------------------------------- Nav and buttons */
 .nl-nav { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); max-width: 1160px; margin: 0 auto; padding: 22px clamp(18px, 4vw, 40px); }
-.nl-nav .brandlogo-mark, .nl-footer .brandlogo-mark { width: 38px; }
-.nl-nav .brandlogo-word { font-size: 22px; }
+.nl-nav .brandlogo-full { width: 92px; }
+.nl-footer .brandlogo-full { width: 80px; }
 .nl-nav-right { display: flex; align-items: center; gap: 10px; }
 .nlx-pill { position: absolute; top: 50%; left: 50%; display: flex; gap: 2px; padding: 4px; background: var(--tile); border-radius: var(--radius-full); transform: translate(-50%, -50%); }
 .nlx-pill a { padding: 7px 15px; font-size: 14px; font-weight: var(--fw-medium); color: var(--dim); text-decoration: none; border-radius: var(--radius-full); transition: background-color 0.18s, color 0.18s; }
@@ -201,8 +201,7 @@
 
 @media (max-width: 520px) {
   .nl-nav { padding-block: 16px; }
-  .nl-nav .brandlogo-mark { width: 32px; }
-  .nl-nav .brandlogo-word { font-size: 19px; }
+  .nl-nav .brandlogo-full { width: 76px; }
   .nl-cta { flex-direction: column; align-self: stretch; }
   .nl-cta .nl-btn { width: 100%; }
   .nl-stats { align-self: stretch; justify-content: space-between; gap: 12px; }

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { motion } from 'motion/react'
 import { SubjectModel } from '../models'
-import { LogoMark } from './Logo.jsx'
 import { IconReturn, IconSearch } from './icons'
 import { searchItems } from '../commandSearch'
 import { overlayMotion, popoverMotion } from '../ui/motion'
@@ -194,7 +193,7 @@ export default function CommandPalette({ commands, onClose }: CommandPaletteProp
             <kbd>Esc</kbd> to close
           </span>
           <span className="cmdk-brand">
-            <LogoMark size={14} /> Grade Lab
+            Grade Lab
           </span>
         </div>
       </motion.div>

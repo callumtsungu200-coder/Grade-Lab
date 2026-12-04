@@ -13,7 +13,7 @@ import DeckComplete from '../components/DeckComplete.jsx'
 import AdminDashboard from '../components/AdminDashboard.jsx'
 import Empty from '../components/Empty'
 import Mascot from '../components/Mascot'
-import Logo, { LogoMark } from '../components/Logo.jsx'
+import Logo from '../components/Logo.jsx'
 import { SUBJECT_ORDER } from '../subjects.js'
 import { OWNER_EMAILS } from '../supabaseConfig.js'
 import Model, { MODEL_NAMES, SubjectModel } from '../models'
@@ -63,8 +63,8 @@ function ModelSheet() {
   )
 }
 
-/* The app icons are pictures of the logo mark. This draws them in the browser
-   from public/brand/gradelab-icon.svg and downloads the five PNGs that live in
+/* The app icons are pictures of the logo. This draws them in the browser from
+   public/brand/gradelab-icon.svg and downloads the five PNGs that live in
    public/icons, so no image library is needed. Move the downloads there. */
 const ICONS = [
   ['icon-180.png', 180, 1, true],
@@ -74,8 +74,26 @@ const ICONS = [
   ['favicon-32.png', 32, 1, false], // keeps its rounded corners
 ]
 
+// An SVG drawn as an image can't fetch anything, so the @import of Nunito in
+// the icon file is replaced by the font itself, written into the SVG.
+async function nunitoFace() {
+  const css = await (await fetch('https://fonts.googleapis.com/css2?family=Nunito:wght@900&display=block')).text()
+  const faces = css.split('@font-face').slice(1)
+  const latin = faces.find((f) => f.includes('U+0000-00FF')) || faces[faces.length - 1] || ''
+  const src = latin.match(/url\((https:[^)]+)\)/)
+  if (!src) throw new Error('Could not find Nunito Black on Google Fonts')
+  const font = await (await fetch(src[1])).blob()
+  const data = await new Promise((ok, fail) => {
+    const reader = new FileReader()
+    reader.onload = () => ok(reader.result)
+    reader.onerror = fail
+    reader.readAsDataURL(font)
+  })
+  return `@font-face { font-family: 'Nunito'; font-weight: 900; src: url(${data}) format('woff2'); }`
+}
+
 async function downloadIcons() {
-  const svg = await (await fetch('/brand/gradelab-icon.svg')).text()
+  const svg = (await (await fetch('/brand/gradelab-icon.svg')).text()).replace(/@import url\([^)]*\);?/, await nunitoFace())
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
   const img = new Image()
   await new Promise((ok, fail) => {
@@ -88,7 +106,7 @@ async function downloadIcons() {
     canvas.width = canvas.height = size
     const g = canvas.getContext('2d')
     if (fill) {
-      g.fillStyle = '#d55530'
+      g.fillStyle = '#ffffff'
       g.fillRect(0, 0, size, size)
     }
     const d = size * inner
@@ -118,11 +136,9 @@ const SCREENS = {
   brand: () => (
     <div className="main" style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
       <div style={{ display: 'flex', gap: 32, alignItems: 'center', flexWrap: 'wrap' }}>
-        <Logo stacked />
         <Logo />
-        <LogoMark size={64} />
-        <LogoMark size={32} />
-        <LogoMark size={16} />
+        <img src="/icons/icon-192.png" width="96" height="96" alt="App icon" style={{ borderRadius: 22 }} />
+        <img src="/icons/favicon-32.png" width="32" height="32" alt="Favicon" />
         <Mascot size={120} />
       </div>
       <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>

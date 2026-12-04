@@ -205,7 +205,7 @@ export default function AuthGate({ onDemo, recovery = false, onRecovered, onBack
             <IconArrowLeft size={14} /> {backLabel}
           </button>
         )}
-        <div className="gate-brand"><Logo stacked /></div>
+        <div className="gate-brand"><Logo /></div>
 
         {/* Log in / Sign up switch — hidden during reset and recovery */}
         {!recovery && mode !== "reset" && (

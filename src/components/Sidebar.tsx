@@ -117,7 +117,7 @@ export default function Sidebar({
       <aside className={'sidebar' + (open ? ' open' : '')} aria-label="Main navigation">
         <div className="sidebar-top">
           <button type="button" className="sidebar-brand" onClick={go(() => onGo('dashboard'))} aria-label="Grade Lab, go to home">
-            <Logo stacked />
+            <Logo />
           </button>
           <span className="sidebar-top-tools">
             <NoticesButton notices={notices} />

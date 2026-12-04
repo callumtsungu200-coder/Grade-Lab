@@ -1,13 +1,9 @@
 /* The logo, Orbi the mascot and the illustrated icons. */
 
 /* ---------------------------------------------------------------- Logo */
-.brandlogo { display: inline-flex; align-items: center; gap: 9px; }
-/* The orbit runs through the brand gradient. On the mark's persimmon square
-   it cools from apricot to haze, so it stays seen; on the page it warms from
-   apricot to persimmon. */
-.brandlogo-mark { display: block; flex: none; width: 28px; height: auto; aspect-ratio: 1; --logo-a: var(--g3); --logo-b: var(--g2); --logo-c: var(--g1); }
-.brandlogo-word { font-family: var(--font-brand); font-size: 19px; font-weight: 900; letter-spacing: -0.02em; line-height: 1; color: var(--text); white-space: nowrap; }
-.brandlogo-word span { color: var(--accent-text); }
+/* The stacked logo. Each place sizes it by giving .brandlogo-full a width;
+   its orbit warms from apricot to persimmon. */
+.brandlogo { display: inline-flex; align-items: center; }
 .brandlogo-full { display: block; width: 168px; height: auto; overflow: visible; color: var(--text); --logo-a: var(--g3); --logo-b: var(--g4); --logo-c: var(--g5); }
 .lg-planet { transform-box: fill-box; transform-origin: center; }
 .live .lg-planet { animation: logo-bob 1.6s ease-in-out infinite; }

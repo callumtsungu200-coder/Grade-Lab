@@ -112,7 +112,7 @@ The app is a board of tiles: a white page, soft grey sheets laid on it, near-bla
 - **Models.** The pictures for subjects, streaks, gems, badges and shop avatars are isometric models built in code from one small kit of blocks (`src/models/`). The logo and the mascot (Orbi) are SVG components in `src/components/Logo.jsx` and `Mascot.tsx`. None of them needs a font or an image file.
 - **The flashcard wall** on the landing page (`src/components/FlashWall.jsx`) is columns of real cards from the decks on one tilted sheet, each column drifting on a loop. It stays still for people who ask their device to reduce motion.
 - Motion presets live in `src/ui/motion.tsx`. Animations are short, settle without bouncing, and are switched off under reduced motion.
-- **App icons** in `public/icons/` are pictures of the logo mark in `public/brand/gradelab-icon.svg`. The brand sheet (below) redraws all five in the browser, so no image library is needed.
+- **App icons** in `public/icons/` are pictures of `public/brand/gradelab-icon.svg`, the logo on a white rounded square. The brand sheet (below) redraws all five in the browser, so no image library is needed. `public/brand` also has the logo as SVG and PNG, with dark lettering (`gradelab-logo`) and light lettering (`gradelab-logo-dark`).
 
 ### Development previews
 

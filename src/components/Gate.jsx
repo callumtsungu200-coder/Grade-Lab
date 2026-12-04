@@ -29,7 +29,7 @@ export default function Gate({ onUnlock, onDemo }) {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: [0.2, 0.8, 0.2, 1] }}
       >
-        <div className="gate-brand"><Logo stacked /></div>
+        <div className="gate-brand"><Logo /></div>
         <h1 className="gate-title">Enter the password</h1>
         <p className="gate-sub">It opens everything. Without it you can still look around a read-only demo.</p>
 

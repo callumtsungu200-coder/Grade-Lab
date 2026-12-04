@@ -38,7 +38,7 @@ import SubjectHeader from './components/SubjectHeader'
 import Analytics from './components/Analytics'
 import Settings from './components/Settings'
 import CommandPalette from './components/CommandPalette'
-import { LogoMark } from './components/Logo.jsx'
+import Logo from './components/Logo.jsx'
 import TopBar from './components/TopBar'
 import SubjectsPage from './components/SubjectsPage'
 import ReviewPage from './components/ReviewPage'
@@ -1475,7 +1475,7 @@ export default function App() {
       </main>
 
       <footer className="footer">
-        <span className="footer-brand"><LogoMark size={18} /> Grade Lab</span>
+        <span className="footer-brand"><Logo /></span>
         <span className="footer-note">
           {user ? (
             <>

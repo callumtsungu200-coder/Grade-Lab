@@ -197,7 +197,8 @@
   color: var(--faint);
   border-top: 1px solid var(--line);
 }
-.footer-brand { display: inline-flex; align-items: center; gap: 7px; font-weight: var(--fw-semibold); color: var(--dim); white-space: nowrap; }
+.footer-brand { display: inline-flex; align-items: center; }
+.footer-brand .brandlogo-full { width: 64px; }
 .footer-note { flex: 1; min-width: 200px; }
 .footer-actions { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
 .footer .link-btn { font-size: var(--fs-xs); }
@@ -252,8 +253,7 @@
     border-bottom: 1px solid var(--line);
   }
   .topbar-brand { display: inline-flex; align-items: center; padding: 6px; background: none; border: 0; border-radius: var(--radius-md); cursor: pointer; }
-  .topbar-brand .brandlogo-mark { width: 26px; }
-  .topbar-brand .brandlogo-word { font-size: 17px; }
+  .topbar-brand .brandlogo-full { width: 66px; }
   .topbar-space { flex: 1; }
   .topbar .avatar-btn { margin: 0 6px 0 4px; }
   .topbar .notices-dot { box-shadow: 0 0 0 2px var(--bg); }
