@@ -1,7 +1,12 @@
 import { createClient } from "@supabase/supabase-js"
 import { SUPABASE_URL, SUPABASE_ANON_KEY, isSupabaseConfigured } from "./supabaseConfig.js"
+import { googleNameWhileSaving, saveGoogleNames, settleGoogleTrip } from "./googleSignIn"
 
 export { isSupabaseConfigured }
+
+/* Back from Google with an error? Keep the message for the sign-in screen
+   and tidy the address, before the client below reads it. */
+if (isSupabaseConfigured) settleGoogleTrip()
 
 /* Only create a client if the config has been filled in. Otherwise the app
    falls back to the shared-password + localStorage mode. */
@@ -16,6 +21,10 @@ export const supabase = isSupabaseConfigured
       },
     })
   : null
+
+/* A Google account gets the first and last name an email sign-up asks for,
+   taken from its Google name (see googleSignIn.ts). */
+if (supabase) saveGoogleNames(supabase.auth)
 
 /* ---- Cloud progress helpers ----
    Each user has one row in the "user_progress" table holding a JSON blob:
@@ -141,9 +150,12 @@ export async function deleteOwnAccount() {
 
 export async function upsertLeaderboard(entry) {
   if (!supabase || !entry?.id) return { ok: false, error: "No connection." }
+  // A new Google account shows its Google name, never its email, while that
+  // name is still being saved to the account.
+  const name = googleNameWhileSaving(entry.id) ?? entry.name
   const { error } = await supabase
     .from("leaderboard")
-    .upsert({ ...entry, updated_at: new Date().toISOString() })
+    .upsert({ ...entry, name, updated_at: new Date().toISOString() })
   if (error) {
     console.warn("upsertLeaderboard error", error.message)
     return { ok: false, error: error.message }

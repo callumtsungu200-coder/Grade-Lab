@@ -3,9 +3,11 @@ import { motion } from "motion/react"
 import Logo from "./Logo.jsx"
 import Dither from "../ui/Dither"
 import { IconArrowLeft } from "./icons"
+import GoogleButton from "./GoogleButton"
 import { supabase } from "../supabaseClient.js"
 import { SUPPORT_EMAIL, TURNSTILE_SITE_KEY, isCaptchaEnabled } from "../supabaseConfig.js"
 import { TRIAL_DAYS } from "../trial"
+import { checkGoogle, forgetGoogleTrip, googleSeenOn, noteGoogleTrip, takeGoogleTripMessage } from "../googleSignIn"
 
 // Load the Cloudflare Turnstile script once, on demand.
 let turnstilePromise = null
@@ -39,10 +41,58 @@ export default function AuthGate({ onDemo, recovery = false, onRecovered, onBack
   const [captchaToken, setCaptchaToken] = useState("")
   const captchaRef = useRef(null)
   const widgetIdRef = useRef(null)
+  // Google shows once Supabase says the provider is on; until then a click
+  // would land on an error page. The last answer shows it straight away.
+  const [googleOn, setGoogleOn] = useState(googleSeenOn)
+  const [leavingForGoogle, setLeavingForGoogle] = useState(false)
 
   const clearMsgs = () => {
     setError("")
     setInfo("")
+  }
+
+  useEffect(() => {
+    if (recovery) return
+    let live = true
+    checkGoogle().then((on) => {
+      if (live) setGoogleOn(on)
+    })
+    // A trip to Google that came back with an error says so here, once.
+    const tripMessage = takeGoogleTripMessage()
+    if (tripMessage) setError(tripMessage)
+    // Back from Google's page, the browser may restore this page as it was left.
+    const onPageShow = (e) => {
+      if (!e.persisted) return
+      setLeavingForGoogle(false)
+      forgetGoogleTrip()
+    }
+    window.addEventListener("pageshow", onPageShow)
+    return () => {
+      live = false
+      window.removeEventListener("pageshow", onPageShow)
+    }
+  }, [recovery])
+
+  // No CAPTCHA here: Turnstile covers the email forms, and Google checks the person itself.
+  const continueWithGoogle = async () => {
+    clearMsgs()
+    setLeavingForGoogle(true)
+    noteGoogleTrip()
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: window.location.origin,
+        // Always offer the choice of account, so a shared school computer
+        // never signs someone in as whoever used it last.
+        queryParams: { prompt: "select_account" },
+      },
+    })
+    if (error) {
+      forgetGoogleTrip()
+      setLeavingForGoogle(false)
+      setError("Google sign-in didn't open. Try again, or use your email and password.")
+    }
+    // Otherwise the browser is already on its way to Google.
   }
 
   // Render the Turnstile widget once (skipped when disabled or during recovery).
@@ -324,6 +374,7 @@ export default function AuthGate({ onDemo, recovery = false, onRecovered, onBack
         {!recovery && mode !== "reset" && (
           <>
             <p className="gate-or"><span>or</span></p>
+            {googleOn && <GoogleButton onClick={continueWithGoogle} disabled={leavingForGoogle || busy} />}
             <button type="button" className="btn big gate-demo" onClick={onDemo}>
               Continue without an account
             </button>

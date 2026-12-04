@@ -1,0 +1,33 @@
+/* The "Continue with Google" button on the sign-in screen.
+
+   Google's sign-in branding rules fix this button's colours, so they are set
+   here instead of coming from tokens.css: the standard colour G on a white
+   fill with a grey edge, or on a near-black fill in the dark theme. Hover and
+   press lay a faint layer over the fill, as Google's own button does. The
+   pill shape, height and type are the app's big button. */
+.btn.google-btn {
+  --google-fill: #ffffff;
+  --google-edge: #747775;
+  --google-text: #1f1f1f;
+  --google-layer: #303030;
+  width: 100%;
+  margin-bottom: 10px;
+  gap: 10px;
+  color: var(--google-text);
+  background: var(--google-fill);
+  border-color: var(--google-edge);
+}
+:root[data-theme='dark'] .btn.google-btn {
+  --google-fill: #131314;
+  --google-edge: #8e918f;
+  --google-text: #e3e3e3;
+  --google-layer: #ffffff;
+}
+.btn.google-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--google-layer) 8%, var(--google-fill));
+  border-color: var(--google-edge);
+}
+.btn.google-btn:active:not(:disabled) {
+  background: color-mix(in srgb, var(--google-layer) 12%, var(--google-fill));
+}
+.google-g { flex: none; width: 20px; height: 20px; }
