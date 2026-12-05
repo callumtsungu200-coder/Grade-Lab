@@ -40,9 +40,11 @@ export const isCaptchaEnabled = TURNSTILE_SITE_KEY.length > 10
    One recurring price on the product:
      * Monthly 99p  -> STRIPE_PAYMENT_LINK_MONTHLY
    Live links look like "https://buy.stripe.com/xxxxxxxx" (no "test_").
-   Left empty until the 99p link exists, so nobody is sent to the old £2.99
-   checkout under a 99p label. The paywall says payments aren't set up yet. */
-export const STRIPE_PAYMENT_LINK_MONTHLY = ""
+   This is the live link: "Subscribe to Grade Lab, £0.99 per month" (checked
+   4 December 2026). It must only go live once the stripe-webhook function is
+   deployed, or people could pay without being unlocked. If it is empty, the
+   paywall says payments aren't set up yet. */
+export const STRIPE_PAYMENT_LINK_MONTHLY = "https://buy.stripe.com/14A9AMaQ8eCP3E52mx5Ne02"
 
 /* Price shown on the paywall (keep in sync with the Stripe price above). */
 export const PRICE_MONTHLY = "99p"
