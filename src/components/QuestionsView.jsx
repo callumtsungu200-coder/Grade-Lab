@@ -4,6 +4,7 @@ import { GRADES, questionSections, questionId } from "../questions/index.js"
 import { logActivity } from "../activity"
 import Empty from "./Empty"
 import { Track } from "../ui/progress"
+import { TRIAL_DAYS } from "../trial"
 
 const markKey = (subjectId) => `gradelab-exam-${subjectId}-v1`
 
@@ -177,7 +178,7 @@ export default function QuestionsView({ subjectId, isFree = false, guest = false
             }
           >
             {guest
-              ? "Exam questions are part of the 7-day free trial. Create a free account to work through them at every grade and mark yourself."
+              ? `Exam questions are part of the ${TRIAL_DAYS}-day free trial. Create a free account to work through them at every grade and mark yourself.`
               : "Your free trial has ended. Subscribe to work through its exam questions at every grade and mark yourself."}
           </Empty>
         </div>

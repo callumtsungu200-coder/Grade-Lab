@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { motion, useMotionValue, useTransform } from 'motion/react'
 import { DURATION, SPRING_SOFT } from '../ui/motion'
+import { TRIAL_DAYS } from '../trial'
 
 // How far (px) or fast (px/s) a drag must go to count as a swipe.
 const SWIPE_DISTANCE = 110
@@ -120,7 +121,7 @@ export default function Flashcard({ card, flipped, onFlip, subject, locked = fal
                 <p className="face-lock-title">Answer locked</p>
                 <p className="face-lock-text">
                   {guest
-                    ? 'Guests get the first flashcard in each topic. Create a free account to start your 7-day free trial and reveal every answer.'
+                    ? `Guests get the first flashcard in each topic. Create a free account to start your ${TRIAL_DAYS}-day free trial and reveal every answer.`
                     : 'Unlock full access to reveal every answer, save your progress and use exam questions.'}
                 </p>
                 <button className="btn primary" onClick={() => onUnlock && onUnlock()}>

@@ -349,7 +349,9 @@ select.input { cursor: pointer; }
 .empty-text { max-width: 46ch; margin: 0 0 8px; font-size: var(--fs-base); color: var(--dim); }
 
 /* ------------------------------------------------------------- Dialogs */
-.modal-overlay { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; overflow-y: auto; background: var(--scrim); }
+/* overscroll-behavior: scrolling to the end of a dialog doesn't carry on
+   into the page behind it. */
+.modal-overlay { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; overflow-y: auto; overscroll-behavior: contain; background: var(--scrim); }
 .modal-card {
   position: relative;
   width: 100%;
@@ -357,6 +359,7 @@ select.input { cursor: pointer; }
   max-height: 92vh;
   padding: 36px 30px 28px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   text-align: center;
   background: var(--bg-1);
   border: 1px solid var(--line-2);
@@ -397,7 +400,9 @@ select.input { cursor: pointer; }
   .row { padding: 10px var(--space-3); }
   .meter.row-meter { display: none; }
   .modal-overlay { align-items: end; padding: var(--space-3); }
-  .modal-card { max-width: none; max-height: 88vh; padding: 30px 20px calc(22px + env(safe-area-inset-bottom, 0px)); }
+  /* dvh is the screen that's visible now. With the browser's toolbar showing,
+     88vh can be taller than that, which pushed the close button off the top. */
+  .modal-card { max-width: none; max-height: 88vh; max-height: 88dvh; padding: 30px 20px calc(22px + env(safe-area-inset-bottom, 0px)); }
   .page-title { font-size: 23px; }
   .page { gap: var(--space-6); }
   .tile { padding: var(--space-5); }

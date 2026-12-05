@@ -1,4 +1,4 @@
-/* 7-day free trial.
+/* 14-day free trial.
 
    The trial belongs to an account: it starts when the account is created
    and gives full access for TRIAL_DAYS. After that, full access needs the
@@ -7,7 +7,7 @@
    Guests (no account) have no trial. They can try the first flashcard in
    each topic and are asked to create a free account for anything more. */
 
-export const TRIAL_DAYS = 7
+export const TRIAL_DAYS = 14
 
 const DAY_MS = 24 * 60 * 60 * 1000
 

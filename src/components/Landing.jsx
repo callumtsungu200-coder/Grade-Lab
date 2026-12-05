@@ -8,6 +8,7 @@ import { SUBJECTS, SUBJECT_ORDER, flattenCards } from "../subjects.js"
 import { questionSections } from "../questions/index.js"
 import { PRICE_MONTHLY, SUPPORT_EMAIL } from "../supabaseConfig.js"
 import { TRIAL_DAYS } from "../trial"
+import { LEADERBOARD_ON } from "../features"
 
 const Brand = () => <Logo />
 
@@ -159,10 +160,10 @@ export default function Landing({ onStart, onSignup, onDemo }) {
           <Model name="trophy" size={72} className="nl-feature-art" />
           <h2>Stay motivated, session after session</h2>
           <p className="nl-lead small">
-            Earn XP and Gems as you study, climb from Bronze Beaker to Diamond Scholar,
-            unlock badges and see where you rank against other students.
+            Earn XP and Gems as you study, climb from Bronze Beaker to Diamond Scholar
+            {LEADERBOARD_ON ? ", unlock badges and see where you rank against other students." : " and unlock badges."}
           </p>
-          <div className="nl-tags"><span>XP &amp; levels</span><span>Collectable badges</span><span>Item shop</span><span>Global leaderboard</span></div>
+          <div className="nl-tags"><span>XP &amp; levels</span><span>Collectable badges</span><span>Item shop</span>{LEADERBOARD_ON && <span>Global leaderboard</span>}</div>
         </motion.div>
       </section>
 

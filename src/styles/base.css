@@ -66,6 +66,14 @@ select {
 select:hover { border-color: var(--faint); }
 select option { background: var(--bg-1); color: var(--text); }
 
+/* Phones zoom the whole page in when you tap a text box whose text is
+   smaller than 16px, and leave it zoomed. So on touch screens every text box
+   uses 16px. :is() gives the rule the weight of input:not(...), so it wins
+   over class rules such as .input and .select. */
+@media (pointer: coarse) {
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea) { font-size: 16px; }
+}
+
 *::-webkit-scrollbar { width: 10px; height: 10px; }
 *::-webkit-scrollbar-thumb { background: var(--bg-3); border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
 *::-webkit-scrollbar-thumb:hover { background-color: var(--faint); }

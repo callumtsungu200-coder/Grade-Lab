@@ -5,6 +5,7 @@ import Dither from "../ui/Dither"
 import { IconArrowLeft, IconClose, IconEdit } from "./icons"
 import { overlayMotion, sheetMotion } from "../ui/motion"
 import { computeGame, equippedAvatar, equippedTitle, equippedTheme } from "../gamification.js"
+import { LEADERBOARD_ON } from "../features"
 
 /**
  * Profile: who you are in Grade Lab and what you have earned. Level and
@@ -85,9 +86,11 @@ export default function Profile({ name, onExit, onOpenShop, onOpenLeaderboard, o
           <button className="btn primary" onClick={onOpenShop}>
             Open the shop
           </button>
-          <button className="btn" onClick={onOpenLeaderboard}>
-            Leaderboard
-          </button>
+          {onOpenLeaderboard && (
+            <button className="btn" onClick={onOpenLeaderboard}>
+              Leaderboard
+            </button>
+          )}
         </div>
       </section>
 
@@ -124,7 +127,7 @@ export default function Profile({ name, onExit, onOpenShop, onOpenLeaderboard, o
                 <IconClose size={18} />
               </button>
               <h2 className="modal-title" id="name-title">Change your name</h2>
-              <p className="modal-text">This is how you appear on your profile and the leaderboard.</p>
+              <p className="modal-text">This is how you appear on your profile{LEADERBOARD_ON ? " and the leaderboard" : ""}.</p>
               <input
                 className="input"
                 type="text"

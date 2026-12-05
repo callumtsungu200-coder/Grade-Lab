@@ -224,6 +224,11 @@
   .sidebar {
     position: fixed;
     inset: 0 auto 0 0;
+    /* As tall as the screen, so a list longer than the screen scrolls inside
+       the drawer. The desktop rule's align-self: start would size the drawer
+       to its contents, leaving the last subjects and the account button
+       below the bottom of the screen. */
+    align-self: stretch;
     width: min(300px, 86vw);
     height: auto;
     margin: 0;
@@ -236,7 +241,8 @@
   /* The shadow belongs to the open drawer: on a closed one it would lean in
      over the left edge of the page. */
   .sidebar.open { box-shadow: var(--shadow-lg); transform: none; }
-  .sidebar-scrim { position: fixed; inset: 0; z-index: 29; display: block; background: var(--scrim); }
+  /* touch-action: a swipe on the dimmed page doesn't scroll the page behind. */
+  .sidebar-scrim { position: fixed; inset: 0; z-index: 29; display: block; background: var(--scrim); touch-action: none; }
   .sidebar-close { display: inline-grid; }
   .sidebar .notices { display: none; }
 

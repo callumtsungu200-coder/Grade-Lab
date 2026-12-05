@@ -7,6 +7,7 @@ import { isSoundOn, setSoundOn } from '../sounds'
 import type { ThemePref } from '../theme'
 import { IconClose, IconMonitor, IconMoon, IconSun } from './icons'
 import Logo from './Logo.jsx'
+import { LEADERBOARD_ON } from '../features'
 
 export interface SettingsProps {
   themePref: ThemePref
@@ -201,7 +202,7 @@ export default function Settings({
       <section className="set-section" aria-labelledby="set-account">
         <h2 className="set-title" id="set-account">Account</h2>
         <div className="set-card">
-          <Row title="Name" detail="Shown on your profile and the leaderboard.">
+          <Row title="Name" detail={LEADERBOARD_ON ? 'Shown on your profile and the leaderboard.' : 'Shown on your profile.'}>
             <form
               className="set-inline"
               onSubmit={(e) => {
@@ -235,7 +236,7 @@ export default function Settings({
               </a>
             )}
           </Row>
-          <Row title="Profile" detail="Level, badges, shop and leaderboard.">
+          <Row title="Profile" detail={LEADERBOARD_ON ? 'Level, badges, shop and leaderboard.' : 'Level, badges and shop.'}>
             <button type="button" className="btn" onClick={onOpenProfile}>
               Open profile
             </button>

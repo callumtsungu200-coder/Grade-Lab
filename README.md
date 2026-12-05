@@ -48,7 +48,7 @@ That is 11,035 flashcards, plus 5,298 exam-style questions across 12 subjects, e
 - **Gamification:** XP, levels, ranks, a currency earned from real study activity, a shop and a global leaderboard.
 - **Installable PWA** that works offline after the first visit.
 - **A recommended next step.** The home page picks one thing to do from your own progress: cards due today, the topic you left off, or the one with the most cards still to learn (`src/recommend.ts`).
-- **Subscriptions** through Stripe: one plan at 99p a month after a 7-day free trial that starts when you create an account. Without an account you can try the first flashcard in every topic.
+- **Subscriptions** through Stripe: one plan at 99p a month after a 14-day free trial that starts when you create an account. Without an account you can try the first flashcard in every topic.
 - **Owner dashboard** for managing accounts.
 
 ## Tech stack

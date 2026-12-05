@@ -21,6 +21,7 @@ import AdminDashboard from './components/AdminDashboard.jsx'
 import Profile from './components/Profile.jsx'
 import Shop from './components/Shop.jsx'
 import Leaderboard from './components/Leaderboard.jsx'
+import { LEADERBOARD_ON } from './features'
 import Landing from './components/Landing.jsx'
 import QuestionsView from './components/QuestionsView.jsx'
 import QuizView from './components/QuizView.jsx'
@@ -227,7 +228,7 @@ export default function App() {
     if (guestName.trim()) return guestName.trim()
     return access === 'demo' ? 'Guest' : 'You'
   })()
-  // An account gets the 7-day free trial, then needs the subscription.
+  // An account gets the free trial (TRIAL_DAYS, in trial.ts), then needs the subscription.
   // Guests (no account) have no trial: they can try the first flashcard in
   // each topic and are asked to create an account for anything more.
   // Dev-only: `localStorage.setItem('gradelab-dev-full', '1')` under `npm run dev`
@@ -1022,7 +1023,9 @@ export default function App() {
       { id: 'page-settings', group: 'Go to', label: 'Settings', keywords: 'preferences account appearance', icon: <IconSettings />, run: () => goPage('settings') },
       { id: 'page-profile', group: 'Go to', label: 'Profile', keywords: 'badges level xp', icon: <IconUser />, run: () => setProfileOpen(true) },
       { id: 'page-shop', group: 'Go to', label: 'Shop', keywords: 'gems avatar buy', icon: <IconBag />, run: () => setShopOpen(true) },
-      { id: 'page-leaderboard', group: 'Go to', label: 'Leaderboard', keywords: 'ranking xp', icon: <IconTrophy />, run: () => setLeaderboardOpen(true) },
+      ...(LEADERBOARD_ON
+        ? [{ id: 'page-leaderboard', group: 'Go to', label: 'Leaderboard', keywords: 'ranking xp', icon: <IconTrophy />, run: () => setLeaderboardOpen(true) }]
+        : []),
     ]
     const modes = [
       ['cards', 'Flashcards', <IconCards key="i" />],
@@ -1075,9 +1078,10 @@ export default function App() {
     return list
   }, [subject, user, goPage, quickAction, openSubject, openTopic, changeTheme, backupNow, signOut])
 
-  // Push the player's score to the global leaderboard (debounced) when signed in.
+  // Push the player's score to the global leaderboard (debounced) when signed
+  // in, unless the leaderboard is switched off (features.ts).
   useEffect(() => {
-    if (!isSupabaseConfigured || !user) return
+    if (!LEADERBOARD_ON || !isSupabaseConfigured || !user) return
     const t = setTimeout(() => {
       upsertLeaderboard({
         id: user.id,
@@ -1243,7 +1247,7 @@ export default function App() {
             name={displayName}
             onExit={() => setProfileOpen(false)}
             onOpenShop={() => setShopOpen(true)}
-            onOpenLeaderboard={() => setLeaderboardOpen(true)}
+            onOpenLeaderboard={LEADERBOARD_ON ? () => setLeaderboardOpen(true) : undefined}
             onSaveName={saveName}
           />
         ) : page === 'analytics' ? (
