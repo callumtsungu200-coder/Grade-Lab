@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import Empty from './Empty'
 import { SubjectModel } from '../models'
-import { IconArrowRight } from './icons'
 import type { CSSProperties } from 'react'
 import type { Subject } from './Sidebar'
 import { flattenCards } from '../subjects.js'
@@ -300,12 +299,12 @@ export default function Analytics({
                     <span className="row-text">
                       <span className="row-title">{t.name}</span>
                       <span className="row-sub">
-                        {t.subjectName} · {t.learning} still learning · {t.known} known
+                        {t.subjectName}, {t.learning} still learning, {t.known} known
                       </span>
                     </span>
                     <Meter known={t.known} learning={t.learning} total={t.total} className="row-meter" />
                     <span className="row-action">
-                      Practise <IconArrowRight size={13} />
+                      Practise
                     </span>
                   </button>
                 </li>

@@ -34,8 +34,8 @@
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
   font-weight: var(--fw-medium);
   color: #fff;
   background: var(--ink);
@@ -50,14 +50,14 @@
 .mycard-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .mycard-q { font-size: var(--fs-base); font-weight: 550; overflow-wrap: anywhere; }
 .mycard-a { font-size: var(--fs-sm); color: var(--dim); overflow-wrap: anywhere; }
-.mycard-topic { margin-top: 2px; font-family: var(--font-mono); font-size: 11px; color: var(--faint); }
+.mycard-topic { margin-top: 2px; font-variant-numeric: tabular-nums; font-size: var(--fs-xs); color: var(--faint); }
 .mycard-del:hover:not(:disabled) { color: var(--danger); background: color-mix(in srgb, var(--danger) 9%, var(--bg-1)); }
 
 /* -------------------------------------------------------------- Topics */
 .topic-groups { display: flex; flex-direction: column; gap: var(--space-6); }
 .group-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
 .group-title { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); letter-spacing: -0.012em; }
-.group-meta { font-family: var(--font-mono); font-size: 11px; color: var(--faint); white-space: nowrap; }
+.group-meta { font-variant-numeric: tabular-nums; font-size: var(--fs-xs); color: var(--faint); white-space: nowrap; }
 .topic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: var(--space-3); }
 .topic-card {
   display: flex;
@@ -81,8 +81,8 @@
   align-items: center;
   height: 20px;
   padding: 0 6px;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-xs);
   font-weight: var(--fw-medium);
   letter-spacing: 0.02em;
   white-space: nowrap;
@@ -90,13 +90,13 @@
   background: color-mix(in srgb, var(--subj, var(--accent)) 11%, var(--bg-1));
   border-radius: 5px;
 }
-.tc-free { margin-left: auto; font-family: var(--font-mono); font-size: 10.5px; font-weight: var(--fw-medium); letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent-text); }
+.tc-free { margin-left: auto; font-variant-numeric: tabular-nums; font-size: var(--fs-xs); font-weight: var(--fw-medium); color: var(--accent-text); }
 .tc-lock { display: inline-flex; margin-left: auto; color: var(--faint); }
 .tc-done { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: auto; color: #fff; background: var(--known); border-radius: 50%; }
 .tc-free + .tc-done, .tc-lock + .tc-done { margin-left: 0; }
 .tc-name { margin-top: auto; font-size: var(--fs-base); font-weight: var(--fw-medium); letter-spacing: -0.01em; line-height: 1.35; }
 .tc-triple { font-size: 11px; color: var(--faint); }
-.tc-meta { font-family: var(--font-mono); font-size: 11px; color: var(--faint); }
+.tc-meta { font-variant-numeric: tabular-nums; font-size: var(--fs-xs); color: var(--faint); }
 
 /* ------------------------------------------------- Add a card (dialog) */
 .addcard { text-align: left; }

@@ -3,7 +3,6 @@ import { SubjectModel } from '../models'
 import ContinueList, { continueItems } from './ContinueList'
 import Empty from './Empty'
 import type { Subject } from './Sidebar'
-import { IconArrowRight } from './icons'
 import { loadActivity, recentTopics } from '../activity'
 import { subjectStat, type SubjectStat } from '../mastery'
 
@@ -86,7 +85,7 @@ export default function ReviewPage({
                       </span>
                     </span>
                     <span className={'row-action' + (i === 0 ? ' primary' : '')}>
-                      Review <IconArrowRight size={13} />
+                      Review
                     </span>
                   </button>
                 </li>

@@ -54,7 +54,7 @@ export default function ContinueList({ items, onOpen }: { items: ContinueItem[];
             <span className="row-text">
               <span className="row-title">{it.topicName}</span>
               <span className="row-sub">
-                {it.subjectName} · {relTime(it.at)}
+                {it.subjectName}, {relTime(it.at)}
               </span>
             </span>
             <Meter known={it.known} learning={it.learning} total={it.total} className="row-meter" />

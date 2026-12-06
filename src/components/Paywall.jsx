@@ -5,16 +5,20 @@ import { overlayMotion, sheetMotion } from "../ui/motion"
 import { STRIPE_PAYMENT_LINK_MONTHLY, PRICE_MONTHLY, SUPPORT_EMAIL } from "../supabaseConfig.js"
 import { TRIAL_DAYS } from "../trial"
 
-// Add the buyer's email to a Stripe link so checkout is pre-filled.
-function withEmail(url, email) {
+// Add the buyer's email to a Stripe link so checkout is pre-filled, and the
+// account id so the payment unlocks this account whatever email is used to pay
+// (a parent's, for example). Stripe hands the id back to the webhook as
+// client_reference_id.
+function withEmail(url, email, userId) {
   if (!url) return ""
-  return url + (url.includes("?") ? "&" : "?") + "prefilled_email=" + encodeURIComponent(email || "")
+  const link = url + (url.includes("?") ? "&" : "?") + "prefilled_email=" + encodeURIComponent(email || "")
+  return userId ? link + "&client_reference_id=" + encodeURIComponent(userId) : link
 }
 
 /* The subscription dialog: what full access costs and the way to pay for it.
    Shown to a signed-in student during the free trial and after it ends. */
-export default function Paywall({ email, trialDaysLeft = 0, onClose, onRefresh, onSignOut, refreshing }) {
-  const monthly = withEmail(STRIPE_PAYMENT_LINK_MONTHLY, email)
+export default function Paywall({ email, userId, trialDaysLeft = 0, onClose, onRefresh, onSignOut, refreshing }) {
+  const monthly = withEmail(STRIPE_PAYMENT_LINK_MONTHLY, email, userId)
   const onTrial = trialDaysLeft > 0
 
   return (
@@ -31,7 +35,7 @@ export default function Paywall({ email, trialDaysLeft = 0, onClose, onRefresh, 
 
         <Logo />
         <span className={"tag " + (onTrial ? "is-accent" : "is-warn")}>
-          {onTrial ? `Free trial · ${trialDaysLeft} ${trialDaysLeft === 1 ? "day" : "days"} left` : "Free trial ended"}
+          {onTrial ? `Free trial, ${trialDaysLeft} ${trialDaysLeft === 1 ? "day" : "days"} left` : "Free trial ended"}
         </span>
         <h2 id="paywall-title" className="modal-title">{onTrial ? "Keep full access" : "Get full access"}</h2>
         <p className="modal-text">
@@ -47,6 +51,13 @@ export default function Paywall({ email, trialDaysLeft = 0, onClose, onRefresh, 
             <li>Every subject, on any device</li>
             <li>Cancel any time</li>
           </ul>
+          <p className="plan-terms">
+            {PRICE_MONTHLY} is taken today and then every month on this date until you cancel. Nothing is taken
+            automatically when a free trial ends. Cancel online at any time and keep access to the end of the month you
+            have paid for. You can also cancel within 14 days of subscribing for a refund. If you are under 18, ask a
+            parent or guardian before you pay.{" "}
+            <a href="./subscription.html" target="_blank" rel="noopener">Subscription and refunds<span className="sr-only"> (opens in a new tab)</span></a>
+          </p>
           {monthly ? (
             <a className="btn big primary" href={monthly}>Subscribe</a>
           ) : (

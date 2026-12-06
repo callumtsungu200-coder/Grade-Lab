@@ -63,7 +63,7 @@ function WallItem({ item }) {
         <div>
           <p className="wall-tile-name">{subject.name}</p>
           <p className="wall-tile-meta">
-            {subject.spec} · {cardPools()[item.id].total.toLocaleString()} cards
+            {subject.spec}, {cardPools()[item.id].total.toLocaleString()} cards
           </p>
         </div>
       </div>
@@ -78,7 +78,7 @@ function WallItem({ item }) {
         <span className="wall-board">{(subject.spec || "").split(" ")[0]}</span>
       </div>
       <p className="wall-label">
-        {answer ? "Answer" : "Question"} · {item.card.topicName}
+        {item.card.topicName}
       </p>
       <p className="wall-text">{answer ? item.card.a : item.card.q}</p>
       {answer && <p className="wall-q">{item.card.q}</p>}

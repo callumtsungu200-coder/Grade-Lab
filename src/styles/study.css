@@ -11,11 +11,10 @@
 
 /* ----------------------------------------------------------- Progress */
 .study-progress { margin-bottom: var(--space-5); }
-.study-count { display: flex; justify-content: space-between; gap: var(--space-3); margin: 8px 0 0; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--faint); }
+.study-count { display: flex; justify-content: space-between; gap: var(--space-3); margin: 8px 0 0; font-variant-numeric: tabular-nums; font-size: var(--fs-xs); color: var(--faint); }
 .study-tally b { font-weight: var(--fw-medium); color: var(--dim); }
 .study-tally b.is-known { color: var(--known); }
 .study-tally b.is-learning { color: var(--learning-text); }
-.study-count i { margin: 0 2px; font-style: normal; opacity: 0.5; }
 
 /* -------------------------------------------------------------- Stage */
 .study-stage { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); }
@@ -49,16 +48,15 @@
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
-/* The question side carries the subject's colour along its top edge; the
-   answer side is washed with it, so the two sides read differently. */
-.face.front { border-top: 3px solid var(--subj, var(--accent)); }
+/* The answer side is washed with the subject's colour, so the two sides
+   read differently. */
 .face.back {
   background: color-mix(in srgb, var(--subj, var(--accent)) 6%, var(--bg-1));
   border-color: color-mix(in srgb, var(--subj, var(--accent)) 45%, var(--line-2));
   transform: rotateY(180deg);
 }
 .face-badges { position: absolute; top: 18px; left: 20px; display: flex; gap: 6px; }
-.face-label { margin: 0 0 12px; font-family: var(--font-mono); font-size: 11px; font-weight: var(--fw-medium); letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
+.face-label { margin: 0 0 12px; font-variant-numeric: tabular-nums; font-size: var(--fs-xs); font-weight: var(--fw-medium); color: var(--faint); }
 .face.back .face-label { color: var(--subj, var(--accent)); }
 .face-text { max-width: 44ch; margin: 0; }
 .face-text.q { font-size: clamp(21px, 2.9vw, 27px); font-weight: var(--fw-semibold); letter-spacing: -0.025em; line-height: 1.25; text-wrap: balance; }
@@ -70,7 +68,7 @@
 .face-lock-text { margin: 0 0 8px; font-size: var(--fs-base); }
 
 /* Labels that fade in as the card is dragged. */
-.swipe-label { position: absolute; top: 16px; z-index: 3; padding: 4px 10px; font-family: var(--font-mono); font-size: 11px; font-weight: var(--fw-medium); letter-spacing: 0.06em; text-transform: uppercase; color: #fff; border-radius: var(--radius-sm); pointer-events: none; }
+.swipe-label { position: absolute; top: 16px; z-index: 3; padding: 4px 10px; font-variant-numeric: tabular-nums; font-size: var(--fs-xs); font-weight: var(--fw-medium); color: #fff; border-radius: var(--radius-sm); pointer-events: none; }
 .swipe-label.is-known { left: 16px; background: var(--known); rotate: -4deg; }
 .swipe-label.is-learning { right: 16px; background: var(--learning); rotate: 4deg; }
 
@@ -88,7 +86,7 @@
 [data-theme='dark'] .btn.mark.is-known { color: var(--bg); }
 
 .study-hint { margin: var(--space-4) 0 0; font-size: var(--fs-xs); color: var(--faint); text-align: center; }
-.study-hint i { margin: 0 4px; font-style: normal; opacity: 0.5; }
+.study-hint.meta-row { justify-content: center; }
 .study-hint.touch { display: none; }
 
 @media (hover: none) {

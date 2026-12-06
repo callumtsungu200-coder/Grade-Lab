@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { SUBJECTS, SUBJECT_ORDER, flattenCards } from './subjects.js'
 import Sidebar from './components/Sidebar'
@@ -30,8 +30,9 @@ import { getSetting, setSetting } from './settings.js'
 import { hasQuestions } from './questions/index.js'
 import { loadCustom, saveCustom, customToCards } from './customCards.js'
 import { AUTH_KEY } from './auth.js'
-import { computeGame, equippedAvatar, recordQuiz } from './gamification.js'
-import { isSupabaseConfigured, supabase, fetchCloudProgress, saveCloudProgress, fetchPaid, upsertLeaderboard, deleteOwnAccount } from './supabaseClient.js'
+import { computeGame, equippedAvatar, recordQuiz, setPicture } from './gamification.js'
+import { isSupabaseConfigured, supabase, fetchCloudProgress, saveCloudProgress, fetchPaid, upsertLeaderboard, deleteOwnAccount, fetchMyData } from './supabaseClient.js'
+import { buildExport, clearDeviceData, collectDeviceData, downloadJson } from './deviceData'
 import { OWNER_EMAILS, SUPPORT_EMAIL, STRIPE_PORTAL_LINK, NAME_OVERRIDES, PRICE_MONTHLY } from './supabaseConfig.js'
 import { MOCK_SUBJECT_ID, hasMockPage } from './mockTopics'
 import MockTopicsView from './components/MockTopicsView'
@@ -66,6 +67,14 @@ import {
   IconUser,
 } from './components/icons'
 import { applyTheme, loadThemePref, saveThemePref, watchDeviceTheme } from './theme'
+import { useStudyPrefs } from './catalogue/useStudyPrefs'
+import { prefsFromProgress, studyView } from './catalogue/prefs'
+import Onboarding from './components/study/Onboarding'
+import StudySettings from './components/study/StudySettings'
+import SpecOnlyList from './components/study/SpecOnlyList'
+
+// Maths practice carries the question generator, so it loads when opened.
+const MathsPractice = lazy(() => import('./components/maths/MathsPractice'))
 
 // Gather every subject's progress from localStorage into one object for the cloud.
 function gatherLocalProgress() {
@@ -208,6 +217,14 @@ export default function App() {
     }
   })
 
+  // The student's own subjects, each with its exam board and tier. Until
+  // some are chosen, every deck is shown, as it always was. Progress is
+  // still read and saved for every deck (SUBJECT_ORDER), shown or not.
+  const study = useStudyPrefs(user ? user.id : null)
+  const studyShown = useMemo(() => studyView(study.prefs, SUBJECT_ORDER), [study.prefs])
+  const subjectOrder = studyShown.deckIds ?? SUBJECT_ORDER
+  const combinedDeck = studyShown.combinedOnly.includes(subjectId)
+
   // Owner accounts always have access; so do anyone who has paid.
   // Dev-only: `localStorage.setItem('gradelab-dev-owner', '1')` under
   // `npm run dev` simulates the owner account (full access, owner tools)
@@ -264,10 +281,11 @@ export default function App() {
   const visibleByTier = useCallback(
     (card) => {
       if (hideHT && card.tier.includes('HT')) return false
-      if (hideOnly && card.tier.includes(subject.onlyCode)) return false
+      // Combined science is the separate-science deck without its separate-only cards.
+      if ((hideOnly || combinedDeck) && card.tier.includes(subject.onlyCode)) return false
       return true
     },
-    [hideHT, hideOnly, subject],
+    [hideHT, hideOnly, combinedDeck, subject],
   )
 
   // Appearance: apply the saved preference, and follow the device while it
@@ -323,6 +341,22 @@ export default function App() {
       /* ignore */
     }
   }, [subjectId])
+
+  // A Foundation student starts with Higher-only cards hidden; the toggle
+  // on the topics page still shows them.
+  const deckTier = studyShown.tierByDeck[subjectId]
+  useEffect(() => {
+    setHideHT(deckTier === 'foundation')
+  }, [subjectId, deckTier])
+
+  // If the open subject is no longer on the student's list, open the first that is.
+  useEffect(() => {
+    if (subjectOrder.length && !subjectOrder.includes(subjectId)) {
+      switchSubject(subjectOrder[0])
+      setPage((p) => (p === 'subject' ? 'subjects' : p))
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [subjectOrder, subjectId])
 
   // Persist progress whenever it changes — on this device for everyone;
   // the cloud copy is a full-access feature (see pushProgress).
@@ -394,7 +428,7 @@ export default function App() {
     const p = await fetchPaid(user.id)
     setPaid(p)
     setCheckingPaid(false)
-    if (!p) showToast('No payment found yet — it can take a few seconds.')
+    if (!p) showToast('No payment found yet. It can take a few seconds to come through.')
   }, [user, showToast])
 
   // Watch the Supabase auth session (only when configured).
@@ -445,8 +479,8 @@ export default function App() {
   const backupNow = useCallback(async () => {
     const res = await pushProgress()
     if (res.ok) showToast('Progress backed up')
-    else if (res.empty) showToast('Nothing to back up yet — study a few cards first.')
-    else showToast('Backup failed — check your connection and try again.')
+    else if (res.empty) showToast('Nothing to back up yet. Study a few cards first.')
+    else showToast('Backup failed. Check your connection and try again.')
   }, [pushProgress, showToast])
 
   // Debounced push of all progress to the cloud whenever it changes (only if logged in).
@@ -504,9 +538,32 @@ export default function App() {
       setProfileOpen(false)
       await signOut()
       showToast('Your account has been deleted.')
+      // Take the student's data off this device too. The page is reloaded so
+      // nothing still held in memory is written back afterwards.
+      setTimeout(() => {
+        try {
+          clearDeviceData(localStorage)
+        } catch {
+          /* storage blocked */
+        }
+        window.location.reload()
+      }, 1800)
     }
     return res
   }, [signOut, showToast])
+
+  // "Download my data": the account's rows and this device's copy, as a file.
+  const handleExport = useCallback(async () => {
+    const account = user ? await fetchMyData(user.id) : null
+    let device = {}
+    try {
+      device = collectDeviceData(localStorage)
+    } catch {
+      /* storage blocked */
+    }
+    downloadJson('grade-lab-my-data.json', buildExport(account, device, new Date()))
+    showToast('Your data has been saved as a file.')
+  }, [user, showToast])
 
   const switchSubject = useCallback((id) => {
     if (!SUBJECTS[id]) return
@@ -736,7 +793,7 @@ export default function App() {
           data: { first_name: first, last_name: last },
         })
         if (error) {
-          showToast('Could not update name — try again.')
+          showToast('Could not update your name. Try again.')
           return
         }
         if (data?.user) setUser(data.user)
@@ -948,7 +1005,7 @@ export default function App() {
     const anchor = getAnchor(today)
     const bySubject = {}
     const byDay = Array.from({ length: 7 }, () => 0)
-    SUBJECT_ORDER.forEach((id) => {
+    subjectOrder.forEach((id) => {
       const s = SUBJECTS[id]
       if (!s) return
       const prog = id === subjectId ? progress : progressBySubject[id] || {}
@@ -961,7 +1018,7 @@ export default function App() {
     })
     return { dueBySubject: bySubject, dueByDay: byDay }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [progressBySubject, progress, subjectId, isFree, freeSets.used, activityTick])
+  }, [progressBySubject, progress, subjectId, subjectOrder, isFree, freeSets.used, activityTick])
 
   // "Review due cards" from the dashboard: switch subject first if needed, then
   // start the review once that subject's cards are loaded.
@@ -1020,7 +1077,8 @@ export default function App() {
       { id: 'page-subjects', group: 'Go to', label: 'Subjects', keywords: 'all subjects list', icon: <IconSubjects />, run: () => goPage('subjects') },
       { id: 'page-flashcards', group: 'Go to', label: 'Review', keywords: 'flashcards due spaced repetition cards', icon: <IconReview />, run: () => goPage('flashcards') },
       { id: 'page-analytics', group: 'Go to', label: 'Progress', keywords: 'analytics stats charts mastery activity', icon: <IconChart />, run: () => goPage('analytics') },
-      { id: 'page-settings', group: 'Go to', label: 'Settings', keywords: 'preferences account appearance', icon: <IconSettings />, run: () => goPage('settings') },
+      { id: 'page-settings', group: 'Go to', label: 'Settings', keywords: 'preferences account appearance subjects exam boards tier', icon: <IconSettings />, run: () => goPage('settings') },
+      { id: 'page-maths', group: 'Go to', label: 'Maths practice', keywords: 'mathematics worksheet generator quiz questions papers', icon: <IconQuiz />, run: () => goPage('maths') },
       { id: 'page-profile', group: 'Go to', label: 'Profile', keywords: 'badges level xp', icon: <IconUser />, run: () => setProfileOpen(true) },
       { id: 'page-shop', group: 'Go to', label: 'Shop', keywords: 'gems avatar buy', icon: <IconBag />, run: () => setShopOpen(true) },
       ...(LEADERBOARD_ON
@@ -1043,7 +1101,7 @@ export default function App() {
         run: () => quickAction(m),
       })
     })
-    SUBJECT_ORDER.forEach((id) => {
+    subjectOrder.forEach((id) => {
       const sub = SUBJECTS[id]
       if (!sub) return
       list.push({ id: `subject-${id}`, group: 'Subjects', label: sub.name, keywords: sub.spec, hint: sub.spec, subj: id, run: () => openSubject(id) })
@@ -1060,7 +1118,7 @@ export default function App() {
         { id: 'act-signout', group: 'Actions', label: 'Sign out', keywords: 'log out', icon: <IconLogOut />, run: () => signOut() },
       )
     }
-    SUBJECT_ORDER.forEach((id) => {
+    subjectOrder.forEach((id) => {
       const sub = SUBJECTS[id]
       if (!sub) return
       sub.topics.forEach((t) => {
@@ -1069,14 +1127,14 @@ export default function App() {
           group: 'Topics',
           label: t.name,
           keywords: `${t.code} ${sub.name} ${t.group || ''}`,
-          hint: `${sub.name} · ${t.code}`,
+          hint: `${sub.name}, ${t.code}`,
           subj: id,
           run: () => openTopic(id, t.code),
         })
       })
     })
     return list
-  }, [subject, user, goPage, quickAction, openSubject, openTopic, changeTheme, backupNow, signOut])
+  }, [subject, subjectOrder, user, goPage, quickAction, openSubject, openTopic, changeTheme, backupNow, signOut])
 
   // Push the player's score to the global leaderboard (debounced) when signed
   // in, unless the leaderboard is switched off (features.ts).
@@ -1131,13 +1189,36 @@ export default function App() {
     )
   }
 
+  // First-run questions, for accounts (and the password mode), once the
+  // account's saved choices have loaded. Guests keep browsing every subject
+  // and can choose theirs in Settings.
+  if (study.ready && study.prefs.onboardedAt == null && (user || access === 'full' || devFull) && !isOwner) {
+    const marked = Object.entries(gatherLocalProgress())
+      .filter(([, marks]) => marks && Object.keys(marks).length > 0)
+      .map(([id]) => id)
+    const hasChoices = Object.keys(study.prefs.subjects).length > 0
+    return (
+      <Onboarding
+        initial={hasChoices ? study.prefs : prefsFromProgress(marked, Date.now())}
+        prefilled={!hasChoices && marked.length > 0}
+        onDone={(next) => study.update(() => next)}
+        name={displayName}
+        picture={headerGame.avatar}
+        onPicture={(name) => {
+          setPicture(name)
+          refreshGame()
+        }}
+      />
+    )
+  }
+
   shellRef.current = true
 
   // Notifications: only things that are true right now.
   const notices = []
   const dueTotal = Object.values(dueBySubject).reduce((a, n) => a + n, 0)
   if (dueTotal > 0) {
-    const dueId = SUBJECT_ORDER.reduce((best, id) => ((dueBySubject[id] || 0) > (dueBySubject[best] || 0) ? id : best), SUBJECT_ORDER[0])
+    const dueId = subjectOrder.reduce((best, id) => ((dueBySubject[id] || 0) > (dueBySubject[best] || 0) ? id : best), subjectOrder[0])
     notices.push({
       id: 'due',
       title: `${dueTotal.toLocaleString()} ${dueTotal === 1 ? 'card is' : 'cards are'} due for review`,
@@ -1185,13 +1266,13 @@ export default function App() {
         <div className="demo-banner">
           <span>
             {isGuest
-              ? 'Guest mode — the first flashcard in each topic is free'
+              ? 'You’re a guest. The first flashcard in each topic is free.'
               : onTrial
-                ? `Free trial — ${trial.daysLeft} ${trial.daysLeft === 1 ? 'day' : 'days'} left`
+                ? `Free trial, ${trial.daysLeft} ${trial.daysLeft === 1 ? 'day' : 'days'} left`
                 : 'Your free trial has ended'}
           </span>
           <button className="demo-signin" onClick={promptUnlock}>
-            {user ? `Subscribe — ${PRICE_MONTHLY}/month` : `Start ${TRIAL_DAYS}-day free trial`}
+            {user ? `Subscribe for ${PRICE_MONTHLY} a month` : `Start ${TRIAL_DAYS}-day free trial`}
           </button>
         </div>
       )}
@@ -1199,7 +1280,7 @@ export default function App() {
       <div className="app-shell">
       <Sidebar
         subject={subject}
-        subjectOrder={SUBJECT_ORDER}
+        subjectOrder={subjectOrder}
         subjects={SUBJECTS}
         onSwitch={openSubject}
         pctBySubject={pctBySubject}
@@ -1234,6 +1315,8 @@ export default function App() {
             contentMode={contentMode}
             onChangeMode={(m) => quickAction(m)}
             showMock={showMock}
+            onPractice={subjectId === 'maths' ? () => goPage('maths') : undefined}
+            specLabel={combinedDeck ? 'AQA 8464 Combined Science: Trilogy' : undefined}
           />
         )}
         <AnimatePresence mode="wait" initial={false}>
@@ -1249,10 +1332,12 @@ export default function App() {
             onOpenShop={() => setShopOpen(true)}
             onOpenLeaderboard={LEADERBOARD_ON ? () => setLeaderboardOpen(true) : undefined}
             onSaveName={saveName}
+            onPicture={refreshGame}
+            subjectIds={subjectOrder}
           />
         ) : page === 'analytics' ? (
           <Analytics
-            subjectOrder={SUBJECT_ORDER}
+            subjectOrder={subjectOrder}
             subjects={SUBJECTS}
             progressBySubject={progressBySubject}
             currentSubjectId={subjectId}
@@ -1260,17 +1345,38 @@ export default function App() {
             onOpenSubject={openSubject}
             onOpenTopic={openTopic}
           />
+        ) : page === 'maths' ? (
+          <Suspense fallback={<p className="page-sub" role="status">Loading Maths practice.</p>}>
+            <MathsPractice
+              choice={study.prefs.subjects.maths}
+              userId={user ? user.id : null}
+              canUse={hasAccess}
+              onNeedAccess={promptUnlock}
+              onOpenSettings={() => goPage('settings')}
+              onLog={(n, k) => {
+                logActivity({ t: 'quiz', s: 'maths', n, k })
+                setActivityTick((t) => t + 1)
+              }}
+            />
+          </Suspense>
         ) : page === 'subjects' ? (
-          <SubjectsPage
-            subjectOrder={SUBJECT_ORDER}
-            subjects={SUBJECTS}
-            progressBySubject={progressBySubject}
-            dueBySubject={dueBySubject}
-            onOpenSubject={openSubject}
-          />
+          <>
+            <SubjectsPage
+              subjectOrder={subjectOrder}
+              subjects={SUBJECTS}
+              progressBySubject={progressBySubject}
+              dueBySubject={dueBySubject}
+              onOpenSubject={openSubject}
+            />
+            <SpecOnlyList
+              items={studyShown.withoutContent}
+              onOpenMaths={() => goPage('maths')}
+              onOpenSettings={() => goPage('settings')}
+            />
+          </>
         ) : page === 'flashcards' ? (
           <ReviewPage
-            subjectOrder={SUBJECT_ORDER}
+            subjectOrder={subjectOrder}
             subjects={SUBJECTS}
             progressBySubject={progressBySubject}
             activityTick={activityTick}
@@ -1297,7 +1403,7 @@ export default function App() {
                   : isGuest
                     ? 'Guest'
                     : onTrial
-                      ? `Free trial — ${trial.daysLeft} ${trial.daysLeft === 1 ? 'day' : 'days'} left`
+                      ? `Free trial, ${trial.daysLeft} ${trial.daysLeft === 1 ? 'day' : 'days'} left`
                       : 'Free trial ended'
             }
             planDetail={
@@ -1308,7 +1414,7 @@ export default function App() {
                   : `Full access is ${PRICE_MONTHLY} a month after the trial`
             }
             onUpgrade={subscribed ? undefined : promptUnlock}
-            upgradeLabel={user ? `Subscribe — ${PRICE_MONTHLY}/month` : `Start ${TRIAL_DAYS}-day free trial`}
+            upgradeLabel={user ? `Subscribe for ${PRICE_MONTHLY} a month` : `Start ${TRIAL_DAYS}-day free trial`}
             portalLink={user && !isOwner && paid && STRIPE_PORTAL_LINK ? STRIPE_PORTAL_LINK : undefined}
             syncLabel={syncLabel}
             syncing={syncState.status === 'saving'}
@@ -1319,12 +1425,16 @@ export default function App() {
             onSignOut={user || subscribed ? signOut : undefined}
             signOutLabel={user ? 'Sign out' : 'Lock'}
             onDeleteAccount={user ? handleDeleteAccount : undefined}
+            onExport={handleExport}
             onOpenAdmin={user && isOwner ? () => setAdminOpen(true) : undefined}
+            studySection={
+              <StudySettings prefs={study.prefs} sync={study.sync} signedIn={!!user} onUpdate={study.update} />
+            }
           />
         ) : page === 'dashboard' ? (
           <Dashboard
             displayName={displayName}
-            subjectOrder={SUBJECT_ORDER}
+            subjectOrder={subjectOrder}
             subjects={SUBJECTS}
             progressBySubject={progressBySubject}
             currentSubjectId={subjectId}
@@ -1402,7 +1512,7 @@ export default function App() {
                 progress={progress}
                 visibleByTier={visibleByTier}
                 hasHT={hasHT}
-                hasOnly={hasOnly}
+                hasOnly={hasOnly && !combinedDeck}
                 hideHT={hideHT}
                 hideOnly={hideOnly}
                 setHideHT={setHideHT}
@@ -1484,7 +1594,7 @@ export default function App() {
           {user ? (
             <>
               Signed in as {user.email}{isOwner ? ' (owner)' : ''}
-              <span className="dotsep"> · </span>
+              <span className="dotsep">. </span>
               <span className={'sync-status ' + syncState.status}>{syncLabel}</span>
             </>
           ) : !subscribed ? (
@@ -1497,6 +1607,7 @@ export default function App() {
           <button className="link-btn" onClick={() => setContactOpen(true)}>Contact</button>
           <a className="link-btn" href="./privacy.html" target="_blank" rel="noopener">Privacy</a>
           <a className="link-btn" href="./terms.html" target="_blank" rel="noopener">Terms</a>
+          <a className="link-btn" href="./copyright.html" target="_blank" rel="noopener">Copyright</a>
           <button className="link-btn" onClick={() => goPage('settings')}>Settings</button>
         </span>
       </footer>
@@ -1550,6 +1661,7 @@ export default function App() {
         {isSupabaseConfigured && user && !subscribed && paywallOpen && (
           <Paywall
             email={user.email}
+            userId={user.id}
             trialDaysLeft={onTrial ? trial.daysLeft : 0}
             onClose={() => setPaywallOpen(false)}
             onRefresh={refreshPaid}

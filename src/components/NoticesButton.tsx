@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { popoverMotion } from '../ui/motion'
-import { IconArrowRight, IconBell } from './icons'
+import { IconBell } from './icons'
 
 export interface Notice {
   id: string
@@ -76,7 +76,7 @@ export default function NoticesButton({ notices, align = 'right' }: { notices: N
                       </span>
                       {n.run && (
                         <span className="notice-go">
-                          {n.action} <IconArrowRight size={12} />
+                          {n.action}
                         </span>
                       )}
                     </button>

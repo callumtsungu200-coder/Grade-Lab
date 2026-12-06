@@ -2,39 +2,54 @@ import { motion } from "motion/react"
 import PhoneMock from "./PhoneMock.jsx"
 import Logo from "./Logo.jsx"
 import FlashWall from "./FlashWall.jsx"
-import Model from "../models"
+import Model, { SubjectModel } from "../models"
 import Dither from "../ui/Dither"
+import { Meter } from "../ui/progress"
 import { SUBJECTS, SUBJECT_ORDER, flattenCards } from "../subjects.js"
 import { questionSections } from "../questions/index.js"
+import { RANKS } from "../gamification.js"
 import { PRICE_MONTHLY, SUPPORT_EMAIL } from "../supabaseConfig.js"
 import { TRIAL_DAYS } from "../trial"
 import { LEADERBOARD_ON } from "../features"
 
 const Brand = () => <Logo />
 
-const FEATURES = [
-  { art: "cards", title: "Flashcards with real depth", text: "Exam-board-specific cards, split into the same subtopics your spec uses — not vague summaries." },
-  { art: "exam", title: "Exam questions, graded 4–9", text: "Thousands of exam-style questions organised by grade, each with a mark scheme and a model answer." },
-  { art: "quiz", title: "Auto-marked quizzes", text: "Mixed quiz rounds on any topic, marked the moment you answer. Choose your length and go." },
-]
-const BOARDS = ["AQA", "Edexcel", "OCR", "Eduqas", "WJEC"]
-
-// Headline numbers, counted from the content itself and rounded down.
-const hundreds = (n) => `${(Math.floor(n / 100) * 100).toLocaleString()}+`
+// Counted from the content itself and rounded down, so the page never
+// claims more than the app holds.
+const roundDown = (n) => (Math.floor(n / 100) * 100).toLocaleString()
 const SUBJECT_COUNT = SUBJECT_ORDER.length
-const CARD_COUNT = hundreds(SUBJECT_ORDER.reduce((n, id) => n + flattenCards(SUBJECTS[id]).length, 0))
-const QUESTION_COUNT = hundreds(
+const CARD_COUNT = roundDown(SUBJECT_ORDER.reduce((n, id) => n + flattenCards(SUBJECTS[id]).length, 0))
+const QUESTION_COUNT = roundDown(
   SUBJECT_ORDER.reduce((n, id) => n + Object.values(questionSections(id)).reduce((m, list) => m + list.length, 0), 0),
 )
 
-const reveal = (d = 0) => ({
-  initial: { opacity: 0, y: 26 },
-  whileInView: { opacity: 1, y: 0 },
-  // amount:0.1 fires as soon as 10% of the element is on screen.
-  viewport: { once: true, amount: 0.1 },
-  transition: { duration: 0.6, ease: [0.2, 0.7, 0.2, 1], delay: d },
-})
+const FEATURES = [
+  {
+    art: "cards",
+    title: "Flashcards",
+    text: "Written to each exam board's specification and split into its subtopics. Mark every card as known or still learning.",
+  },
+  {
+    art: "exam",
+    title: "Exam questions, graded 4–9",
+    text: `Over ${QUESTION_COUNT} exam-style questions sorted by grade, each with a mark scheme and a model answer.`,
+  },
+  {
+    art: "quiz",
+    title: "Quizzes that mark themselves",
+    text: "Mixed rounds of multiple choice, true or false, typed answers and matching pairs, marked as you answer.",
+  },
+]
 
+// Sample rows for the review panel. Decorative, like the phone screens.
+const DUE = [
+  { id: "biology", topic: "Cell structure", known: 9, learning: 5, total: 18, due: 12 },
+  { id: "chemistry", topic: "Bonding and structure", known: 11, learning: 4, total: 22, due: 8 },
+  { id: "history", topic: "The Western Front, 1914–18", known: 6, learning: 3, total: 16, due: 5 },
+]
+
+// The hero says hello once, on load. Nothing else on the page waits for the
+// scroll to appear.
 const rise = (d = 0) => ({
   initial: { opacity: 0, y: 20 },
   animate: { opacity: 1, y: 0 },
@@ -55,11 +70,11 @@ export default function Landing({ onStart, onSignup, onDemo }) {
         <nav className="nlx-pill" aria-label="Sections">
           <a href="#nl-features" onClick={go("nl-features")}>Features</a>
           <a href="#nl-app" onClick={go("nl-app")}>The app</a>
-          <a href="#nl-why" onClick={go("nl-why")}>Why it works</a>
+          <a href="#nl-courses" onClick={go("nl-courses")}>Courses</a>
         </nav>
         <div className="nl-nav-right">
           <button type="button" className="nl-link" onClick={onStart}>Log in</button>
-          <button type="button" className="nl-btn" onClick={signup}>Start free</button>
+          <button type="button" className="nl-btn" onClick={signup}>Start free trial</button>
         </div>
       </header>
 
@@ -68,121 +83,136 @@ export default function Landing({ onStart, onSignup, onDemo }) {
         <FlashWall />
         <div className="nlx-hero-inner">
           <div className="nlx-hero-copy">
-            <motion.span className="nl-eyebrow" {...rise(0)}>GCSE revision, done properly</motion.span>
-            <motion.h1 className="nl-h1" {...rise(0.06)}>
-              Everything you need to reach <em>grade 9</em>.
+            <motion.h1 className="nl-h1" {...rise(0)}>
+              Revise for your GCSEs, topic by topic.
             </motion.h1>
-            <motion.p className="nl-lead" {...rise(0.13)}>
-              Flashcards, exam-style questions and auto-marked quizzes across {SUBJECT_COUNT} GCSE subjects —
-              built around your exam board, with progress that follows you everywhere.
+            <motion.p className="nl-lead" {...rise(0.07)}>
+              Over {CARD_COUNT} flashcards and {QUESTION_COUNT} exam questions with mark schemes, across{" "}
+              {SUBJECT_COUNT} subjects.
             </motion.p>
-            <motion.div className="nl-cta" {...rise(0.2)}>
+            <motion.div className="nl-cta" {...rise(0.14)}>
               <button type="button" className="nl-btn lg" onClick={signup}>Start {TRIAL_DAYS}-day free trial</button>
               <button type="button" className="nl-btn ghost lg" onClick={onDemo}>Look around as a guest</button>
             </motion.div>
-            <motion.p className="nlx-note" {...rise(0.26)}>
+            <motion.p className="nlx-note" {...rise(0.2)}>
               Free for {TRIAL_DAYS} days, then {PRICE_MONTHLY} a month. No card details needed.
             </motion.p>
-            <motion.dl className="nl-stats" {...rise(0.32)}>
-              <div><dt>{SUBJECT_COUNT}</dt><dd>subjects</dd></div>
-              <div><dt>{CARD_COUNT}</dt><dd>flashcards</dd></div>
-              <div><dt>{QUESTION_COUNT}</dt><dd>exam questions</dd></div>
-            </motion.dl>
           </div>
         </div>
       </section>
 
-      {/* Board strip */}
-      <div className="nl-boards">
-        <span>Built for the real specifications</span>
-        <div className="nl-board-list">{BOARDS.map((b) => <span key={b} className="nl-board">{b}</span>)}</div>
-      </div>
-
-      {/* Features */}
+      {/* What every topic holds */}
       <section className="nl-section" id="nl-features">
-        <motion.div className="nl-section-head" {...reveal()}>
-          <h2>Three ways to learn each topic</h2>
-          <p>Read it, test it, prove it — the same loop the best students use, for every subject.</p>
-        </motion.div>
+        <h2 className="nl-h2">Cards, questions and a quiz for every topic</h2>
         <div className="nl-features">
-          {FEATURES.map((f, i) => (
-            <motion.div className="nl-feature" key={f.title} {...reveal(i * 0.08)}>
-              <Model name={f.art} size={68} className="nl-feature-art" />
+          {FEATURES.map((f) => (
+            <div className="nl-feature" key={f.title}>
               <h3>{f.title}</h3>
               <p>{f.text}</p>
-            </motion.div>
+              <Model name={f.art} size={92} className="nl-feature-art" />
+            </div>
           ))}
         </div>
       </section>
 
-      {/* Screens showcase */}
+      {/* The app itself, in three phones */}
       <section className="nl-showcase" id="nl-app">
-        <motion.div className="nl-section-head" {...reveal()}>
-          <h2>See it in action</h2>
-          <p>A focused, distraction-free app — the same on your phone and your laptop.</p>
-        </motion.div>
+        <div className="nl-section-head">
+          <h2 className="nl-h2">The app on your phone</h2>
+          <p>It runs in the browser on any phone, tablet or laptop, and your progress saves to your account.</p>
+        </div>
         <div className="nl-screens">
-          <motion.div className="nl-screen a" initial={{ opacity: 0, y: 60, rotate: -10 }} whileInView={{ opacity: 1, y: 0, rotate: -7 }} viewport={{ once: true, margin: "-60px" }} transition={{ duration: 0.7, ease: [0.2, 0.7, 0.2, 1] }}>
-            <PhoneMock screen="cards" />
-          </motion.div>
-          <motion.div className="nl-screen b" initial={{ opacity: 0, y: 60 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }} transition={{ duration: 0.7, ease: [0.2, 0.7, 0.2, 1], delay: 0.1 }}>
-            <PhoneMock screen="quiz" />
-          </motion.div>
-          <motion.div className="nl-screen c" initial={{ opacity: 0, y: 60, rotate: 10 }} whileInView={{ opacity: 1, y: 0, rotate: 7 }} viewport={{ once: true, margin: "-60px" }} transition={{ duration: 0.7, ease: [0.2, 0.7, 0.2, 1], delay: 0.2 }}>
-            <PhoneMock screen="home" />
-          </motion.div>
+          <div className="nl-screen a"><PhoneMock screen="cards" /></div>
+          <div className="nl-screen b"><PhoneMock screen="quiz" /></div>
+          <div className="nl-screen c"><PhoneMock screen="home" /></div>
         </div>
       </section>
 
-      {/* Split: make it yours */}
-      <section className="nl-split" id="nl-why">
-        <motion.div className="nl-split-media" {...reveal()}>
-          <img src="/img/student-bright.jpg" alt="A student revising at a laptop" loading="lazy" />
-        </motion.div>
-        <motion.div className="nl-split-copy" {...reveal(0.1)}>
-          <h2>Revision that fits how you work</h2>
-          <ul className="nl-checks">
-            <li>Add your own flashcards to any subject</li>
-            <li>Cards come back just before you'd forget them</li>
-            <li>Filter to just what you don't know yet</li>
-            <li>Everything saves automatically to your account</li>
-          </ul>
-          <button type="button" className="nl-btn" onClick={signup}>Create your free account</button>
-        </motion.div>
+      {/* Every course, with the specification it follows */}
+      <section className="nl-section" id="nl-courses">
+        <div className="nl-section-head left">
+          <h2 className="nl-h2">The {SUBJECT_COUNT} courses</h2>
+          <p>Each subject follows one exam board&apos;s specification.</p>
+        </div>
+        <ul className="nl-courses">
+          {SUBJECT_ORDER.map((id) => (
+            <li key={id} data-subj={id}>
+              <SubjectModel subject={id} size={30} />
+              <span className="nl-course-name">{SUBJECTS[id].name}</span>
+              <span className="nl-course-spec">{SUBJECTS[id].spec}</span>
+            </li>
+          ))}
+        </ul>
       </section>
 
-      {/* Motivation */}
-      <section className="nl-split reverse">
-        <motion.div className="nl-split-media" {...reveal()}>
-          <img src="/img/student-focus.jpg" alt="A focused student studying with headphones" loading="lazy" />
-        </motion.div>
-        <motion.div className="nl-split-copy" {...reveal(0.1)}>
-          <Model name="trophy" size={72} className="nl-feature-art" />
-          <h2>Stay motivated, session after session</h2>
+      {/* Spaced review and your own cards */}
+      <section className="nl-split">
+        <div className="nl-panel" aria-hidden="true">
+          <p className="nl-panel-title">Due for review today</p>
+          {DUE.map((r) => (
+            <div className="nl-due" data-subj={r.id} key={r.id}>
+              <SubjectModel subject={r.id} size={30} />
+              <div className="nl-due-body">
+                <b>{r.topic}</b>
+                <Meter known={r.known} learning={r.learning} total={r.total} label="" />
+              </div>
+              <span className="tag is-accent">{r.due} due</span>
+            </div>
+          ))}
+        </div>
+        <div className="nl-split-copy">
+          <h2 className="nl-h2">Cards come back before you forget them</h2>
           <p className="nl-lead small">
-            Earn XP and Gems as you study, climb from Bronze Beaker to Diamond Scholar
-            {LEADERBOARD_ON ? ", unlock badges and see where you rank against other students." : " and unlock badges."}
+            Every card you mark returns for review just before you would forget it. Add your own cards to any
+            subject, filter a deck down to what you don&apos;t know yet, and everything saves to your account.
           </p>
-          <div className="nl-tags"><span>XP &amp; levels</span><span>Collectable badges</span><span>Item shop</span>{LEADERBOARD_ON && <span>Global leaderboard</span>}</div>
-        </motion.div>
+        </div>
       </section>
 
-      {/* CTA */}
+      {/* Levels and badges */}
+      <section className="nl-split reverse">
+        <div className="nl-panel" aria-hidden="true">
+          <Model name="trophy" size={64} className="nl-panel-art" />
+          <ol className="nl-ranks">
+            {RANKS.map((r, i) => (
+              <li key={r.name} className={i === 1 ? "is-here" : ""}>
+                <span className="nl-rank-level">Level {r.min}</span>
+                <span className="nl-rank-name">{r.name}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div className="nl-split-copy">
+          <h2 className="nl-h2">{LEADERBOARD_ON ? "Levels, badges and a leaderboard" : "Levels, badges and a shop"}</h2>
+          <p className="nl-lead small">
+            You earn XP and gems as you study. Climb from {RANKS[0].name} to {RANKS[RANKS.length - 1].name}, collect
+            badges{LEADERBOARD_ON ? ", spend gems in the shop and see where you rank against other students." : " and spend gems in the shop."}
+          </p>
+        </div>
+      </section>
+
+      {/* Close */}
       <section className="nl-final brandfill">
         <Dither />
-        <motion.h2 {...reveal()}>Start revising in under a minute.</motion.h2>
-        <motion.p {...reveal(0.06)}>Free for {TRIAL_DAYS} days, then {PRICE_MONTHLY} a month. No card details needed.</motion.p>
-        <motion.div {...reveal(0.12)}><button type="button" className="nl-btn lg ink" onClick={signup}>Start {TRIAL_DAYS}-day free trial</button></motion.div>
+        <h2 className="nl-h2">Start revising in under a minute.</h2>
+        <p>Free for {TRIAL_DAYS} days, then {PRICE_MONTHLY} a month. No card details needed.</p>
+        <button type="button" className="nl-btn lg ink" onClick={signup}>Start {TRIAL_DAYS}-day free trial</button>
       </section>
 
       <footer className="nl-footer">
         <Brand />
-        <span>© {new Date().getFullYear()} Grade Lab · GCSE revision</span>
+        <span>© {new Date().getFullYear()} Grade Lab</span>
         <span className="nl-footer-links">
-          <a href="./privacy.html">Privacy</a>
           <a href="./terms.html">Terms</a>
-          <a href={`mailto:${SUPPORT_EMAIL}`}>Contact</a>
+          <a href="./privacy.html">Privacy</a>
+          <a href="./cookies.html">Cookies</a>
+          <a href="./subscription.html">Subscription and refunds</a>
+          <a href="./copyright.html">Copyright</a>
+          <a href="./disclaimer.html">Educational disclaimer</a>
+          <a href="./contact.html">Contact and support</a>
+          <a href={`mailto:${SUPPORT_EMAIL}`}>Email us</a>
         </span>
+        <small className="nl-footer-note">Grade Lab is an independent educational platform and is not affiliated with, endorsed by, or officially connected to AQA, Pearson Edexcel or OCR.</small>
       </footer>
     </div>
   )

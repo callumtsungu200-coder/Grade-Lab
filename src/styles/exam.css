@@ -7,8 +7,7 @@
 .q-control { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 
 .q-status { display: flex; flex-direction: column; gap: 6px; }
-.q-status p { margin: 0; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--faint); }
-.q-status i { margin: 0 2px; font-style: normal; opacity: 0.5; }
+.q-status p { margin: 0; font-variant-numeric: tabular-nums; font-size: var(--fs-xs); color: var(--faint); }
 
 .q-list { display: flex; flex-direction: column; gap: var(--space-4); }
 .q-item {
@@ -22,8 +21,8 @@
 .q-item.is-none { box-shadow: inset 4px 0 0 var(--danger); }
 
 .q-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-.q-num { min-width: 2.2em; font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--subj, var(--accent)); }
-.q-marks { margin-left: auto; font-family: var(--font-mono); font-size: 12.5px; font-weight: var(--fw-medium); white-space: nowrap; }
+.q-num { min-width: 2.2em; font-variant-numeric: tabular-nums; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--subj, var(--accent)); }
+.q-marks { margin-left: auto; font-variant-numeric: tabular-nums; font-size: 12.5px; font-weight: var(--fw-medium); white-space: nowrap; }
 .q-text { max-width: 66ch; margin: 0 0 var(--space-4); font-size: 16.5px; font-weight: var(--fw-medium); line-height: 1.5; letter-spacing: -0.012em; }
 
 /* Ruled answer lines, like the paper itself. */

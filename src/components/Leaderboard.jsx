@@ -47,7 +47,7 @@ export default function Leaderboard({ user, displayName, onExit }) {
         <div className="lb-you-text">
           <p className="lb-you-name">{displayName}</p>
           <p className="lb-you-sub">
-            Level {me.level} · {me.rank.name}
+            Level {me.level}, {me.rank.name}
           </p>
         </div>
         <p className="lb-you-xp">

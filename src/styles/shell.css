@@ -114,7 +114,7 @@
 .nav-item:hover .nav-icon { color: var(--text); }
 .nav-item.active .nav-icon, .nav-item.active .nav-meta { color: var(--bg-1); }
 .nav-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nav-meta { flex: none; font-family: var(--font-mono); font-size: 10.5px; color: var(--faint); }
+.nav-meta { flex: none; font-variant-numeric: tabular-nums; font-size: var(--fs-xs); color: var(--faint); }
 .nav-count {
   display: grid;
   place-items: center;
@@ -122,8 +122,8 @@
   min-width: 20px;
   height: 18px;
   padding: 0 5px;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
   font-weight: var(--fw-medium);
   color: var(--on-accent);
   background: var(--accent);
@@ -152,7 +152,7 @@
 .sidebar-profile:hover { background: var(--bg-1); }
 .sidebar-profile-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
 .sidebar-profile-name { font-size: 13.5px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sidebar-profile-meta { font-family: var(--font-mono); font-size: 10.5px; color: var(--faint); }
+.sidebar-profile-meta { font-variant-numeric: tabular-nums; font-size: var(--fs-xs); color: var(--faint); }
 .sidebar-scrim { display: none; }
 
 /* -------------------------------------------------------- Notifications */
@@ -172,7 +172,7 @@
   transform-origin: top right;
 }
 .notices-pop.left { right: auto; left: 0; transform-origin: top left; }
-.notices-title { margin: 0; padding: 6px 8px 4px; font-family: var(--font-mono); font-size: 11px; font-weight: var(--fw-medium); letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
+.notices-title { margin: 0; padding: 6px 8px 4px; font-variant-numeric: tabular-nums; font-size: var(--fs-xs); font-weight: var(--fw-medium); color: var(--faint); }
 .notices-empty { margin: 0; padding: 6px 8px 10px; font-size: var(--fs-sm); color: var(--dim); }
 .notices-list { list-style: none; margin: 0; padding: 0; }
 .notice { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; font: inherit; color: var(--text); text-align: left; background: none; border: 0; border-radius: var(--radius-md); cursor: pointer; transition: background-color 0.15s; }
@@ -202,13 +202,12 @@
 .footer-note { flex: 1; min-width: 200px; }
 .footer-actions { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
 .footer .link-btn { font-size: var(--fs-xs); }
-.dotsep { margin: 0 6px; }
 .sync-status { font-weight: var(--fw-medium); }
 .sync-status.error { color: var(--danger); }
 .sync-status.saved { color: var(--known); }
 
 /* The contact dialog. */
-.contact-email { margin: 6px 0 18px; padding: 12px 14px; font-family: var(--font-mono); font-size: var(--fs-md); color: var(--accent-text); word-break: break-all; user-select: all; background: var(--tile); border-radius: var(--radius-lg); }
+.contact-email { margin: 6px 0 18px; padding: 12px 14px; font-variant-numeric: tabular-nums; font-size: var(--fs-md); color: var(--accent-text); word-break: break-all; user-select: all; background: var(--tile); border-radius: var(--radius-lg); }
 .contact-actions { display: flex; flex-direction: column; gap: 8px; }
 
 /* Top bar and tab bar exist only where the sidebar is a drawer. */

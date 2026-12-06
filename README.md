@@ -43,7 +43,7 @@ That is 11,035 flashcards, plus 5,298 exam-style questions across 12 subjects, e
 - **Flashcards** with tier filters (Higher tier, separate-science only), shuffle and keyboard shortcuts.
 - **Spaced repetition.** Cards you know come back after 3, 7, 14, 30 and then 60 days; cards you're still learning come back the next day. Reviewing early doesn't push a card further out, so cramming a deck twice in one evening doesn't hide it for months.
 - **Exam-style questions** grouped by grade, with self-marking, and **auto-marked quizzes**.
-- **Past papers** from AQA, Edexcel, OCR, Eduqas and WJEC, shown in an in-app PDF viewer.
+- **Past papers** from AQA, Edexcel, OCR, Eduqas and WJEC, as links that open on each exam board's own site.
 - **Accounts and sync.** Progress is saved in the browser and synced to the cloud when you sign in, with a merge that never overwrites newer progress.
 - **Gamification:** XP, levels, ranks, a currency earned from real study activity, a shop and a global leaderboard.
 - **Installable PWA** that works offline after the first visit.
@@ -78,7 +78,7 @@ Browser (React SPA, service worker)
 - **Content is code.** Each subject is a JavaScript module of topics and `[question, answer, tier]` cards. `src/subjects.js` registers the subjects and gives each card a stable id.
 - **Progress lives on the device first.** Marks and schedules are written to `localStorage` straight away. When you're signed in, `src/progressSync.ts` merges the local copy with the single JSON row in `user_progress`. The merge is a pure function, so it is unit-tested.
 - **Row-level security.** Every table is protected by policies in the `supabase-*.sql` files. The browser only ever holds the public anon key.
-- **The PDF proxy** exists because exam-board sites block embedding and cross-origin requests, and iOS can't render PDFs in an iframe. The function only accepts the boards' own hostnames, so it can't be used as an open proxy. `vite.config.js` has a matching dev-server version.
+- **Past papers are links.** Each paper opens on the exam board's own site in a new tab. Grade Lab does not copy, proxy or embed board PDFs: the boards' copyright terms do not allow it without permission.
 
 ```
 src/
@@ -96,7 +96,6 @@ src/
   gamification.js      XP, levels and currency, derived from study activity
   supabaseClient.js    all database calls
   supabaseConfig.js    public project settings (URL, anon key, payment links)
-netlify/functions/     PDF proxy
 supabase/functions/    Stripe webhook
 supabase-*.sql         database schema and policies
 ```

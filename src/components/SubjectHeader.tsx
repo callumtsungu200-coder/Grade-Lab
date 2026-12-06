@@ -20,13 +20,17 @@ export interface SubjectHeaderProps {
   contentMode: ContentMode
   onChangeMode: (m: ContentMode) => void
   showMock?: boolean
+  /** Maths only: opens the Maths practice page. */
+  onPractice?: () => void
+  /** Shown in place of the deck's own specification, e.g. for combined science. */
+  specLabel?: string
 }
 
 /**
  * Top of every subject page: which subject and specification this is, and
  * tabs for the ways to study it.
  */
-export default function SubjectHeader({ subject, cardCount, contentMode, onChangeMode, showMock = false }: SubjectHeaderProps) {
+export default function SubjectHeader({ subject, cardCount, contentMode, onChangeMode, showMock = false, onPractice, specLabel }: SubjectHeaderProps) {
   const modes = showMock ? [...MODES, MOCK_MODE] : MODES
   const topicCount = subject.topics.length
 
@@ -37,7 +41,7 @@ export default function SubjectHeader({ subject, cardCount, contentMode, onChang
         <div className="subj-id-text">
           <h1 className="subj-title">{subject.name}</h1>
           <p className="subj-meta">
-            {subject.spec && <span className="tag">{subject.spec}</span>}
+            {(specLabel || subject.spec) && <span className="tag">{specLabel || subject.spec}</span>}
             <span>{topicCount} {topicCount === 1 ? 'topic' : 'topics'}</span>
             <span>{cardCount.toLocaleString()} cards</span>
           </p>
@@ -63,6 +67,13 @@ export default function SubjectHeader({ subject, cardCount, contentMode, onChang
             </button>
           )
         })}
+        {onPractice && (
+          <button type="button" className="tab" aria-label="Maths practice" onClick={onPractice}>
+            <IconTarget size={16} />
+            <span className="tab-label">Practice</span>
+            <span className="tab-short" aria-hidden="true">Practice</span>
+          </button>
+        )}
       </nav>
     </header>
   )

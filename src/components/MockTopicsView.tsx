@@ -51,9 +51,10 @@ export default function MockTopicsView({ subjectName, subjectSpec, allCards, onS
     <section className="mock">
       <header className="mock-head">
         <div>
-          <p className="eyebrow">{subjectName} · {subjectSpec}</p>
           <h1 className="page-title">Your PPE mock topics</h1>
-          <p className="page-sub">{done} of {total} topics ticked off</p>
+          <p className="page-sub">
+            {subjectName} ({subjectSpec}), {done} of {total} topics ticked off
+          </p>
         </div>
         <Meter known={done} total={total} label={`${done} of ${total} topics ticked off`} />
       </header>

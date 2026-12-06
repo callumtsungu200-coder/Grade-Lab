@@ -86,8 +86,10 @@ export default function StudyView({
           <span>
             Card {total ? index + 1 : 0} of {total}
           </span>
-          <span className="study-tally">
-            <b className="is-known">{knownN}</b> known <i>·</i> <b className="is-learning">{learnN}</b> learning <i>·</i> <b>{leftN}</b> to go
+          <span className="study-tally meta-row">
+            <span><b className="is-known">{knownN}</b> known</span>
+            <span><b className="is-learning">{learnN}</b> learning</span>
+            <span><b>{leftN}</b> to go</span>
           </span>
         </p>
       </div>
@@ -135,8 +137,11 @@ export default function StudyView({
         </button>
       </div>
 
-      <p className="study-hint keys">
-        <kbd>Space</kbd> flip <i>·</i> <kbd>←</kbd> <kbd>→</kbd> move <i>·</i> <kbd>K</kbd> know <i>·</i> <kbd>J</kbd> learning
+      <p className="study-hint keys meta-row">
+        <span><kbd>Space</kbd> flip</span>
+        <span><kbd>←</kbd> <kbd>→</kbd> move</span>
+        <span><kbd>K</kbd> know</span>
+        <span><kbd>J</kbd> learning</span>
       </p>
       <p className="study-hint touch">Tap to flip. Swipe right if you know it, left if you&apos;re still learning.</p>
     </section>

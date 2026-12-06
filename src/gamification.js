@@ -35,6 +35,8 @@ const defaultGame = () => ({
   spent: 0,
   owned: [],
   equipped: { avatar: null, title: null, theme: null },
+  // A free profile picture: one of FREE_PICTURES, or null for the initial.
+  picture: null,
   quizAnswered: 0,
   quizCorrect: 0,
   perfectQuizzes: 0,
@@ -310,7 +312,26 @@ export function setEquipped(type, id) {
 // Resolve the currently equipped cosmetics to concrete values.
 export function equippedAvatar(game) {
   const it = game?.equipped?.avatar ? shopItem(game.equipped.avatar) : null
-  return it ? it.value : null
+  if (it) return it.value
+  return FREE_PICTURES.includes(game?.picture) ? game.picture : null
+}
+
+/* Profile pictures anyone can use without spending Gems: the subject models
+   (see src/models/subjects.tsx). The shop's avatars stay something to earn. */
+export const FREE_PICTURES = [
+  'maths', 'biology', 'chemistry', 'physics', 'computer-science', 'english-literature', 'english-language',
+  'history', 'spanish', 'business', 'citizenship', 'religious-studies', 'media-studies',
+]
+
+// Choose a free picture, or null for the initial. Takes off a shop avatar,
+// which stays owned and can be put back on in the shop.
+export function setPicture(name) {
+  if (name !== null && !FREE_PICTURES.includes(name)) return { ok: false, reason: 'missing' }
+  const g = loadGame()
+  g.picture = name
+  g.equipped = { ...g.equipped, avatar: null }
+  saveGame(g)
+  return { ok: true }
 }
 export function equippedTitle(game) {
   const it = game?.equipped?.title ? shopItem(game.equipped.title) : null

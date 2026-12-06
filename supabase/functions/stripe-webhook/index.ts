@@ -80,6 +80,47 @@ async function hasOpenSubscription(stripeEmail: string): Promise<boolean> {
   return false
 }
 
+// ---- Tables added by supabase-hardening.sql ---------------------------------
+// profiles.stripe_customer_id and public.stripe_events. Until that file has been
+// run the function carries on without them (matching by email, as before), so
+// deploying this code first does not break payments.
+
+/** Postgres/PostgREST codes for "that table or column is not there". */
+const MISSING = ["42P01", "42703", "PGRST204", "PGRST205"]
+function isMissing(error: { code?: string } | null): boolean {
+  return !!error && MISSING.includes(error.code ?? "")
+}
+
+async function alreadyHandled(eventId: string): Promise<boolean> {
+  const { data, error } = await supabase.from("stripe_events").select("id").eq("id", eventId).maybeSingle()
+  if (isMissing(error)) return false
+  if (error) throw new Error(error.message)
+  return !!data
+}
+
+/** Recorded only once an event has been dealt with, so a failed attempt is retried. */
+async function remember(eventId: string, type: string): Promise<void> {
+  const { error } = await supabase.from("stripe_events").upsert({ id: eventId, type })
+  if (error && !isMissing(error)) console.warn("[stripe-webhook] could not record the event id:", error.message)
+}
+
+async function profilesForCustomer(customerId: string): Promise<string[]> {
+  const { data, error } = await supabase.from("profiles").select("id").eq("stripe_customer_id", customerId)
+  if (isMissing(error)) return []
+  if (error) throw new Error(error.message)
+  return (data ?? []).map((row) => row.id)
+}
+
+async function linkCustomer(ids: string[], customerId: string): Promise<void> {
+  const { error } = await supabase.from("profiles").update({ stripe_customer_id: customerId }).in("id", ids)
+  if (error && !isMissing(error)) console.warn("[stripe-webhook] could not link the Stripe customer:", error.message)
+}
+
+async function customerHasOpenSubscription(customerId: string): Promise<boolean> {
+  const subscriptions = await stripe.subscriptions.list({ customer: customerId, limit: 100 })
+  return subscriptions.data.some((subscription) => keepsAccess(subscription.status))
+}
+
 Deno.serve(async (req) => {
   const body = await req.text()
 
@@ -112,51 +153,90 @@ Deno.serve(async (req) => {
     return reply(200, { received: true, result: "ignored" })
   }
 
-  let step = "looking up the customer in Stripe"
+  let step = "checking whether this event was handled before"
   try {
+    // Stripe delivers an event more than once now and then. One that has
+    // already been handled is acknowledged and not applied again.
+    if (await alreadyHandled(event.id)) {
+      console.log("[stripe-webhook] duplicate delivery, nothing changed", about)
+      return reply(200, { received: true, result: "duplicate" })
+    }
+
+    // An event says what was true when it was sent, and events can arrive
+    // late or out of order. So before access is given, the subscription's
+    // present status is read back from Stripe and that decides.
+    let paid = change.paid
+    const subscriptionId = change.subscriptionId ?? (event.type.startsWith("customer.subscription.") ? (event.data.object as { id?: string }).id : undefined)
+    if (paid && subscriptionId) {
+      step = "reading the subscription from Stripe"
+      const current = await stripe.subscriptions.retrieve(subscriptionId)
+      if (!keepsAccess(current.status)) {
+        console.log("[stripe-webhook] stale event: the subscription no longer gives access; nothing changed", { ...about, now: current.status })
+        await remember(event.id, event.type)
+        return reply(200, { received: true, result: "skipped", reason: "stale_event" })
+      }
+    }
+
+    step = "looking up the customer in Stripe"
     // Checkout events carry the email. Subscription events carry only the
     // customer, so the email comes from Stripe.
     let email = change.email ?? null
     let stripeEmail: string | null = null
     if (!email && change.customerId) {
       const customer = await stripe.customers.retrieve(change.customerId)
-      if (customer.deleted) {
-        console.warn("[stripe-webhook] customer deleted in Stripe, so no email to match; nothing changed", about)
-        return reply(200, { received: true, result: "skipped", reason: "customer_deleted" })
+      if (!customer.deleted) {
+        stripeEmail = customer.email
+        email = normaliseEmail(stripeEmail)
       }
-      stripeEmail = customer.email
-      email = normaliseEmail(stripeEmail)
-    }
-    if (!email) {
-      console.warn("[stripe-webhook] no email for this customer; nothing changed", about)
-      return reply(200, { received: true, result: "skipped", reason: "no_email" })
     }
 
-    if (!change.paid) {
+    if (!paid) {
       step = "checking Stripe for another open subscription"
-      if (await hasOpenSubscription(stripeEmail ?? email)) {
-        console.log("[stripe-webhook] access kept: Stripe still shows an open subscription for this email", about)
+      if ((change.customerId && (await customerHasOpenSubscription(change.customerId))) || (email && (await hasOpenSubscription(stripeEmail ?? email)))) {
+        console.log("[stripe-webhook] access kept: Stripe still shows an open subscription", about)
+        await remember(event.id, event.type)
         return reply(200, { received: true, result: "kept", reason: "open_subscription" })
       }
     }
 
     step = "updating profiles"
-    const match = profileEmailFilter(email)
-    const update = supabase.from("profiles").update({ paid: change.paid })
-    const { data, error } = await (match.op === "ilike"
-      ? update.ilike("email", match.value)
-      : update.eq("email", match.value)
-    ).select("id")
-    if (error) throw new Error(error.message)
+    // Who is this for? In order of trust:
+    //   1. the account that started the checkout (client_reference_id);
+    //   2. the account already linked to this Stripe customer;
+    //   3. the account with the customer's email (older checkouts only).
+    // Matching on the linked customer means changing the email in Stripe's
+    // portal, or paying with a parent's email, cannot detach a subscription
+    // from its account.
+    let ids: string[] = []
+    if (change.userId) {
+      const { data, error } = await supabase.from("profiles").select("id").eq("id", change.userId)
+      if (error) throw new Error(error.message)
+      ids = (data ?? []).map((row) => row.id)
+    }
+    if (ids.length === 0 && change.customerId) ids = await profilesForCustomer(change.customerId)
+    if (ids.length === 0 && email) {
+      const match = profileEmailFilter(email)
+      const query = supabase.from("profiles").select("id")
+      const { data, error } = await (match.op === "ilike" ? query.ilike("email", match.value) : query.eq("email", match.value))
+      if (error) throw new Error(error.message)
+      ids = (data ?? []).map((row) => row.id)
+    }
 
-    const profiles = data?.length ?? 0
-    if (profiles === 0) {
-      // Usually someone who paid with a different email from their account.
-      console.warn("[stripe-webhook] no account has this customer's email; nothing changed", { ...about, paid: change.paid })
+    if (ids.length === 0) {
+      // Usually someone who paid with a different email from their account,
+      // through a link that did not carry the account id.
+      console.warn("[stripe-webhook] no account matches this customer; nothing changed", { ...about, paid })
+      await remember(event.id, event.type)
       return reply(200, { received: true, result: "no_matching_account" })
     }
-    console.log("[stripe-webhook] updated", { ...about, paid: change.paid, profiles })
-    return reply(200, { received: true, result: "updated", paid: change.paid, profiles })
+
+    const { error } = await supabase.from("profiles").update({ paid }).in("id", ids)
+    if (error) throw new Error(error.message)
+    if (paid && change.customerId) await linkCustomer(ids, change.customerId)
+
+    await remember(event.id, event.type)
+    console.log("[stripe-webhook] updated", { ...about, paid, profiles: ids.length })
+    return reply(200, { received: true, result: "updated", paid, profiles: ids.length })
   } catch (err) {
     // 500 so that Stripe retries: these are outages or a wrong key, not bad events.
     console.error(`[stripe-webhook] failed while ${step}:`, reason(err), about)

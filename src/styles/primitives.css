@@ -78,13 +78,14 @@
 .text-link:hover svg { transform: translateX(2px); }
 
 /* -------------------------------------------------------------- Labels */
+/* Labels are the body face a step smaller, in sentence case and untracked.
+   A line of short facts is set apart by space, never by middle dots. */
+.meta-row { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 1em; row-gap: 2px; }
 .eyebrow {
   margin: 0;
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-xs);
   font-weight: var(--fw-medium);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--faint);
 }
 .tag,
@@ -94,11 +95,9 @@
   flex: none;
   height: 20px;
   padding: 0 6px;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-xs);
   font-weight: var(--fw-medium);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   white-space: nowrap;
   color: var(--dim);
   background: var(--bg-2);
@@ -173,12 +172,12 @@
   font-size: var(--fs-md);
   color: var(--text);
   background: var(--bg-1);
-  border: 1px solid var(--line-2);
+  border: 1px solid var(--line-3);
   border-radius: var(--radius-md);
   transition: border-color 0.15s;
 }
 .input::placeholder { color: var(--faint); }
-.input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .input.is-invalid { border-color: var(--danger); }
 select.input { cursor: pointer; }
 /* What a form says back: something went wrong, or it worked. */
@@ -224,7 +223,6 @@ select.input { cursor: pointer; }
 .tile-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
 .tile-title { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.04em; line-height: 1.02; }
 .tile-sub { margin: var(--space-3) 0 0; font-size: var(--fs-sm); color: var(--dim); }
-.tile-sub i { margin: 0 6px; font-style: normal; opacity: 0.5; }
 .tile-pill { display: inline-flex; align-items: center; flex: none; height: 28px; padding: 0 12px; font-size: 12.5px; font-weight: var(--fw-medium); white-space: nowrap; background: var(--bg-1); border: 1px solid var(--line-2); border-radius: var(--radius-full); }
 .tile-figure { margin: 6px 0 0; font-size: 40px; font-weight: 600; letter-spacing: -0.05em; line-height: 1; font-variant-numeric: tabular-nums; }
 .tile-figure span { font-size: var(--fs-base); font-weight: var(--fw-regular); letter-spacing: -0.006em; opacity: 0.72; }
@@ -277,7 +275,7 @@ select.input { cursor: pointer; }
 .row-title { font-size: 14.5px; font-weight: 550; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row-sub { font-size: 12.5px; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .meter.row-meter { flex: none; width: 120px; }
-.row-end { flex: none; min-width: 3.2em; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--dim); text-align: right; }
+.row-end { flex: none; min-width: 3.2em; font-variant-numeric: tabular-nums; font-size: var(--fs-xs); color: var(--dim); text-align: right; }
 .row-arrow { flex: none; color: var(--faint); transition: transform 0.2s var(--ease), color 0.15s; }
 .row:hover .row-arrow { color: var(--text); transform: translateX(2px); }
 .row-action {
@@ -313,7 +311,7 @@ select.input { cursor: pointer; }
 .ring circle { fill: none; }
 .ring-track { stroke: var(--unseen); }
 .ring-fill { stroke: var(--accent); stroke-linecap: round; }
-.ring-center { position: absolute; font-family: var(--font-mono); font-size: 11px; font-weight: var(--fw-medium); }
+.ring-center { position: absolute; font-variant-numeric: tabular-nums; font-size: var(--fs-xs); font-weight: var(--fw-medium); }
 
 .track { display: flex; align-items: center; gap: 3px; width: 100%; height: 12px; }
 .track-seg { flex: 1; min-width: 2px; height: 6px; background: var(--unseen); border-radius: 3px; transition: background-color 0.25s, height 0.2s var(--ease); }

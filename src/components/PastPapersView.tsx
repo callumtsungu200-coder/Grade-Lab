@@ -5,8 +5,6 @@ import { IconExam, IconPlus } from './icons'
 import type { Subject } from './Sidebar'
 import { fetchBuiltIn, fetchPapers, addPaper, deletePaper } from '../pastPapers'
 import type { PastPaper, Tier } from '../pastPapers'
-import PaperViewer from './PaperViewer'
-import type { PaperDoc } from './PaperViewer'
 
 interface Props {
   subject: Subject
@@ -32,7 +30,6 @@ export default function PastPapersView({ subject, canPost }: Props) {
   const [tier, setTier] = useState<'all' | Tier>('all')
   const [adding, setAdding] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [viewer, setViewer] = useState<{ paper: PastPaper; kind: PaperDoc } | null>(null)
   const [form, setForm] = useState({
     year: String(new Date().getFullYear() - 1),
     series: 'June',
@@ -113,7 +110,7 @@ export default function PastPapersView({ subject, canPost }: Props) {
   }
 
   const remove = async (p: PastPaper) => {
-    if (!window.confirm(`Remove ${p.paper} · ${p.series} ${p.year}?`)) return
+    if (!window.confirm(`Remove ${p.paper}, ${p.series} ${p.year}?`)) return
     const r = await deletePaper(p)
     if (r.error) setError(r.error)
     else setPapers((list) => list.filter((x) => x.id !== p.id))
@@ -184,7 +181,7 @@ export default function PastPapersView({ subject, canPost }: Props) {
             <button type="submit" className="btn primary" disabled={saving}>
               {saving ? 'Posting…' : 'Post paper'}
             </button>
-            <span className="papers-note">Link to the exam board’s own PDFs. Nothing is re-hosted.</span>
+            <span className="papers-note">Links to the exam board’s own PDFs. Each one opens on the board’s site in a new tab.</span>
           </div>
         </form>
       )}
@@ -243,20 +240,20 @@ export default function PastPapersView({ subject, canPost }: Props) {
                       {p.notes && <span className="paper-notes">{p.notes}</span>}
                     </div>
                     <div className="paper-links">
-                      {p.qp_url && (
-                        <button type="button" className="btn" onClick={() => setViewer({ paper: p, kind: 'qp' })}>
-                          Question paper
-                        </button>
-                      )}
-                      {p.insert_url && (
-                        <button type="button" className="btn" onClick={() => setViewer({ paper: p, kind: 'ins' })}>
-                          Insert
-                        </button>
-                      )}
-                      {p.ms_url && (
-                        <button type="button" className="btn ghost" onClick={() => setViewer({ paper: p, kind: 'ms' })}>
-                          Mark scheme
-                        </button>
+                      {/* Each opens the exam board's own copy on its own site. */}
+                      {(
+                        [
+                          [p.qp_url, 'Question paper', 'btn'],
+                          [p.insert_url, 'Insert', 'btn'],
+                          [p.ms_url, 'Mark scheme', 'btn ghost'],
+                        ] as [string | undefined, string, string][]
+                      ).map(([url, label, cls]) =>
+                        url ? (
+                          <a key={label} className={cls} href={url} target="_blank" rel="noopener noreferrer">
+                            {label}
+                            <span className="sr-only"> (opens on the exam board's site in a new tab)</span>
+                          </a>
+                        ) : null,
                       )}
                       {canPost && !p.seed && (
                         <button type="button" className="btn ghost danger" onClick={() => remove(p)}>
@@ -272,15 +269,6 @@ export default function PastPapersView({ subject, canPost }: Props) {
         </div>
       )}
 
-      {viewer && (
-        <PaperViewer
-          key={`${viewer.paper.id}:${viewer.kind}`}
-          paper={viewer.paper}
-          subjectName={subject.name}
-          initial={viewer.kind}
-          onClose={() => setViewer(null)}
-        />
-      )}
     </div>
   )
 }

@@ -1,8 +1,12 @@
 /* The landing page, on white: nav, the hero (the words beside a tilted wall
-   of real flashcards that drifts), then features, the app in three phones,
-   two photo sections, a closing tile in the brand gradient and the footer. */
+   of real flashcards that drifts), then what every topic holds, the app in
+   three phones, the courses, two panels built from the app's own parts, a
+   closing tile in the brand gradient and the footer.
 
-.nland { min-height: 100vh; overflow-x: hidden; }
+   The hero enters once on load and the wall drifts; nothing else moves on
+   its own, and nothing waits for the scroll to appear. */
+
+.nland { min-height: 100vh; overflow-x: clip; }
 
 /* ----------------------------------------------------- Nav and buttons */
 .nl-nav { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); max-width: 1160px; margin: 0 auto; padding: 22px clamp(18px, 4vw, 40px); }
@@ -43,16 +47,11 @@
 .nlx-hero { position: relative; display: flex; align-items: center; min-height: clamp(580px, 80vh, 760px); }
 .nlx-hero-inner { position: relative; z-index: 2; width: 100%; max-width: 1160px; margin: 0 auto; padding: clamp(28px, 5vw, 56px) clamp(18px, 4vw, 40px); pointer-events: none; }
 .nlx-hero-copy { display: flex; flex-direction: column; align-items: flex-start; max-width: min(35rem, 46vw); pointer-events: auto; }
-.nl-eyebrow { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 20px; padding: 6px 12px; font-family: var(--font-mono); font-size: 11.5px; font-weight: var(--fw-medium); letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-text); background: var(--accent-soft); border-radius: var(--radius-full); }
-.nl-h1 { margin: 0 0 20px; font-size: clamp(2.5rem, 5.4vw, 4.2rem); font-weight: 650; letter-spacing: -0.045em; line-height: 1.02; text-wrap: balance; }
-.nl-h1 em { font-style: normal; color: var(--accent-text); }
-.nl-lead { max-width: 31em; margin: 0 0 28px; font-size: clamp(1.02rem, 1.5vw, 1.16rem); line-height: 1.6; color: var(--dim); }
-.nl-lead.small { max-width: 30em; margin-bottom: 18px; font-size: 16px; }
+.nl-h1 { margin: 0 0 20px; font-size: clamp(2.5rem, 5.4vw, 4.2rem); font-weight: 650; letter-spacing: -0.035em; line-height: 1.04; text-wrap: balance; }
+.nl-lead { max-width: 31em; margin: 0 0 28px; font-size: clamp(1.05rem, 1.5vw, 1.18rem); line-height: 1.6; color: var(--dim); }
+.nl-lead.small { max-width: 30em; margin-bottom: 0; font-size: 16.5px; }
 .nl-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
 .nlx-note { margin: 0; font-size: 14px; color: var(--faint); }
-.nl-stats { display: flex; gap: clamp(20px, 3vw, 36px); margin: 30px 0 0; padding-top: 24px; border-top: 1px solid var(--line-2); }
-.nl-stats dt { font-size: 27px; font-weight: 650; letter-spacing: -0.035em; line-height: 1; font-variant-numeric: tabular-nums; }
-.nl-stats dd { margin: 6px 0 0; font-size: 13px; color: var(--dim); }
 
 /* The wall: flashcards in columns on one tilted sheet. A column holds its
    cards twice, so sliding it by half its length loops without a seam; odd
@@ -82,8 +81,8 @@
 .wall-card-top { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: var(--fw-semibold); }
 .wall-card-top i { flex: none; width: 8px; height: 8px; background: var(--subj, var(--accent)); border-radius: 50%; }
 .wall-card-top span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wall-board { flex: none; margin-left: auto; padding: 2px 7px; font-family: var(--font-mono); font-size: 10px; font-weight: var(--fw-medium); color: var(--dim); background: var(--bg-2); border-radius: 5px; }
-.wall-label { margin: 6px 0 0; font-family: var(--font-mono); font-size: 10px; font-weight: var(--fw-medium); letter-spacing: 0.06em; text-transform: uppercase; color: color-mix(in srgb, var(--subj, var(--accent)) 82%, var(--text)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wall-board { flex: none; margin-left: auto; padding: 2px 7px; font-variant-numeric: tabular-nums; font-size: 11px; font-weight: var(--fw-medium); color: var(--dim); background: var(--bg-2); border-radius: 5px; }
+.wall-label { margin: 6px 0 0; font-variant-numeric: tabular-nums; font-size: var(--fs-xs); font-weight: var(--fw-medium); color: color-mix(in srgb, var(--subj, var(--accent)) 82%, var(--text)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wall-text { margin: 0; font-size: 16px; font-weight: var(--fw-semibold); letter-spacing: -0.02em; line-height: 1.28; }
 /* The answer side is washed with the subject's colour, as it is in the app. */
 .wall-card.is-answer { background: color-mix(in srgb, var(--subj, var(--accent)) 8%, var(--bg-1)); border-color: color-mix(in srgb, var(--subj, var(--accent)) 28%, transparent); }
@@ -96,23 +95,29 @@
 .wall-tile.tone-apricot { background: var(--g3); }
 .wall-tile.tone-ink { color: #fff; background: var(--ink-tile); }
 .wall-tile-name { margin: 0; font-size: 23px; font-weight: 600; letter-spacing: -0.035em; line-height: 1.05; }
-.wall-tile-meta { margin: 7px 0 0; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.02em; opacity: 0.76; }
+.wall-tile-meta { margin: 7px 0 0; font-variant-numeric: tabular-nums; font-size: var(--fs-xs); letter-spacing: 0.02em; opacity: 0.76; }
 
-/* --------------------------------------------- Boards, features, phones */
-.nl-boards { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3) 22px; max-width: 1160px; margin: 0 auto; padding: clamp(24px, 4vw, 40px) clamp(18px, 4vw, 40px) 20px; }
-.nl-boards > span { font-size: 13px; font-weight: var(--fw-semibold); color: var(--dim); }
-.nl-board-list, .nl-tags { display: flex; flex-wrap: wrap; gap: 9px; }
-.nl-board, .nl-tags span { padding: 7px 14px; font-size: 13.5px; font-weight: var(--fw-semibold); background: var(--tile); border-radius: var(--radius-full); }
-
+/* ------------------------------------- Features, phones and the courses */
 .nl-section, .nl-showcase { max-width: 1160px; margin: 0 auto; padding: clamp(40px, 7vw, 90px) clamp(18px, 4vw, 40px); }
+.nl-h2 { max-width: 22em; margin: 0 0 clamp(24px, 3.4vw, 40px); font-size: clamp(1.7rem, 3.6vw, 2.6rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1.12; text-wrap: balance; }
 .nl-section-head { max-width: 640px; margin: 0 auto clamp(28px, 4vw, 48px); text-align: center; }
-.nl-section-head h2, .nl-split-copy h2, .nl-final h2 { margin: 0 0 12px; font-size: clamp(1.7rem, 3.6vw, 2.6rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1.12; }
+.nl-section-head .nl-h2 { margin: 0 auto 12px; }
+.nl-section-head.left { margin-left: 0; text-align: left; }
+.nl-section-head.left .nl-h2 { margin-left: 0; }
 .nl-section-head p { margin: 0; font-size: 17px; line-height: 1.6; color: var(--dim); }
+
+/* Each tile leads with its name; the model is its picture, low on the right. */
 .nl-features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-.nl-feature { padding: 28px 24px; background: var(--tile); border-radius: var(--radius-tile); transition: transform 0.2s var(--ease); }
-.nl-feature-art { display: block; margin-bottom: 16px; }
-.nl-feature h3 { margin: 0 0 8px; font-size: 18px; font-weight: 700; letter-spacing: -0.015em; }
-.nl-feature p { margin: 0; font-size: 15.5px; line-height: 1.55; color: var(--dim); }
+.nl-feature { display: flex; flex-direction: column; min-height: 300px; padding: 28px 26px 22px; background: var(--tile); border-radius: var(--radius-tile); }
+.nl-feature h3 { margin: 0 0 10px; font-size: 21px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+.nl-feature p { max-width: 24em; margin: 0 0 20px; font-size: 16px; line-height: 1.55; color: var(--dim); }
+.nl-feature-art { display: block; align-self: flex-end; margin-top: auto; }
+
+/* The courses: the app's own subject rows, white on a sheet. */
+.nl-courses { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 10px; list-style: none; background: var(--tile); border-radius: var(--radius-tile); }
+.nl-courses li { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 12px 18px 12px 14px; background: var(--bg-1); border-radius: var(--radius-xl); }
+.nl-course-name { flex: 1; min-width: 0; font-size: 16px; font-weight: var(--fw-semibold); letter-spacing: -0.01em; }
+.nl-course-spec { flex: none; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; color: var(--dim); }
 
 .nl-screens { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: clamp(6px, 2vw, 30px); }
 .nl-screen.b { z-index: 2; }
@@ -127,7 +132,7 @@
 .pm-bar .eyebrow { flex: 1; font-size: 9.5px; }
 .pm-bar .tag { height: 17px; font-size: 9px; }
 .pm-chip { width: 24px; height: 24px; }
-.pm-score { font-family: var(--font-mono); font-size: 10px; color: var(--dim); }
+.pm-score { font-variant-numeric: tabular-nums; font-size: 10px; color: var(--dim); }
 .pm-screen .track { height: 9px; gap: 2px; }
 .pm-screen .track-seg { height: 4px; }
 .pm-screen .track-seg.current { height: 9px; }
@@ -142,7 +147,7 @@
 .pm-mark.know { color: #fff; background: var(--known); border-color: var(--known); }
 .pm-opts, .pm-rows { display: flex; flex-direction: column; gap: 7px; }
 .pm-opt { display: flex; align-items: center; gap: 8px; padding: 9px 10px; font-size: 11.5px; font-weight: var(--fw-medium); background: var(--bg-1); border: 1px solid var(--line-2); border-radius: 9px; }
-.pm-opt i { display: grid; place-items: center; flex: none; width: 18px; height: 18px; font-family: var(--font-mono); font-size: 9px; font-style: normal; color: var(--dim); background: var(--bg-2); border-radius: 5px; }
+.pm-opt i { display: grid; place-items: center; flex: none; width: 18px; height: 18px; font-variant-numeric: tabular-nums; font-size: 9px; font-style: normal; color: var(--dim); background: var(--bg-2); border-radius: 5px; }
 .pm-opt svg { margin-left: auto; color: var(--known); }
 .pm-opt.correct { background: color-mix(in srgb, var(--known) 9%, var(--bg-1)); border-color: color-mix(in srgb, var(--known) 55%, transparent); }
 .pm-opt.correct i { color: #fff; background: var(--known); }
@@ -155,33 +160,47 @@
 .pm-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) 62px; align-items: center; gap: 8px; padding: 8px 10px; font-size: 11.5px; font-weight: var(--fw-medium); background: var(--bg-1); border: 1px solid var(--line); border-radius: 9px; }
 .pm-streak { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: auto; padding-top: 4px; font-size: 11.5px; font-weight: var(--fw-semibold); }
 
-/* ----------------------------------------------- Photo sections, close */
-.nl-split { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: clamp(28px, 5vw, 64px); max-width: 1160px; margin: 0 auto; padding: clamp(30px, 5vw, 60px) clamp(18px, 4vw, 40px); }
-.nl-split.reverse .nl-split-media { order: 2; }
-.nl-split-media img { display: block; width: 100%; height: clamp(300px, 40vw, 440px); object-fit: cover; border-radius: var(--radius-tile); }
-.nl-split-copy h2 { margin-bottom: 16px; font-size: clamp(1.6rem, 3.4vw, 2.4rem); }
-.nl-checks { display: grid; gap: 12px; margin: 0 0 24px; padding: 0; list-style: none; }
-.nl-checks li { position: relative; padding-left: 30px; font-size: 16px; }
-.nl-checks li::before { content: '✓'; position: absolute; top: 1px; left: 0; display: grid; place-items: center; width: 20px; height: 20px; font-size: 11.5px; font-weight: 800; color: var(--on-accent); background: var(--accent); border-radius: 50%; }
+/* --------------------------------- Panels from the app's parts, close */
+.nl-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: clamp(28px, 5vw, 64px); max-width: 1160px; margin: 0 auto; padding: clamp(30px, 5vw, 60px) clamp(18px, 4vw, 40px); }
+.nl-split.reverse .nl-panel { order: 2; }
+.nl-split-copy .nl-h2 { margin-bottom: 16px; font-size: clamp(1.6rem, 3.4vw, 2.4rem); }
+.nl-panel { display: flex; flex-direction: column; justify-content: center; gap: 8px; min-height: clamp(300px, 34vw, 400px); padding: clamp(18px, 2.6vw, 30px); background: var(--tile); border-radius: var(--radius-tile); }
+.nl-panel-title { margin: 0 0 4px 4px; font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--dim); }
+.nl-panel-art { display: block; margin: 0 0 6px 2px; }
+/* Review rows: subject, topic, how much of it is known, how many are due. */
+.nl-due { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 14px 16px; background: var(--bg-1); border-radius: var(--radius-xl); }
+.nl-due-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.nl-due-body b { font-size: 15px; font-weight: var(--fw-semibold); letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The rank ladder, with one rung marked in ink as where you stand. */
+.nl-ranks { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.nl-ranks li { display: flex; align-items: baseline; gap: 14px; padding: 12px 16px; background: var(--bg-1); border-radius: var(--radius-xl); }
+.nl-rank-level { flex: none; min-width: 4.6em; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; color: var(--dim); }
+.nl-rank-name { font-size: 15.5px; font-weight: var(--fw-semibold); letter-spacing: -0.01em; }
+.nl-ranks li.is-here { color: #fff; background: var(--ink-tile); }
+.nl-ranks li.is-here .nl-rank-level { color: rgba(255, 255, 255, 0.72); }
 /* The close: one big tile in the brand gradient (.brandfill), words in ink
    on the haze and an ink button where it turns persimmon. */
 .nl-final { width: min(1240px, calc(100% - 2 * clamp(8px, 2vw, 24px))); margin: clamp(30px, 5vw, 60px) auto 0; padding: clamp(56px, 8vw, 96px) clamp(18px, 4vw, 40px) clamp(64px, 9vw, 112px); text-align: center; border-radius: clamp(28px, 4vw, 44px); }
-.nl-final h2 { font-size: clamp(1.9rem, 4.4vw, 3rem); }
+.nl-final .nl-h2 { position: relative; margin: 0 auto 12px; font-size: clamp(1.9rem, 4.4vw, 3rem); }
 .nl-final p { margin: 0 0 30px; font-size: 17px; opacity: 0.84; }
 .nl-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-4); max-width: 1160px; margin: 0 auto; padding: 30px clamp(18px, 4vw, 40px); font-size: 13.5px; color: var(--dim); }
 .nl-footer-links { display: inline-flex; gap: var(--space-4); }
 .nl-footer-links a { color: inherit; text-decoration: none; }
 .nl-footer-links a:hover { color: var(--text); text-decoration: underline; }
 
-@media (hover: hover) {
-  .nl-feature:hover { transform: translateY(-2px); }
-}
-
 @media (max-width: 860px) {
   .nlx-pill { display: none; }
   .nl-features, .nl-split { grid-template-columns: minmax(0, 1fr); }
-  .nl-split.reverse .nl-split-media { order: 0; }
+  .nl-feature { min-height: 0; }
+  /* Stacked, the words come before their panel. */
+  .nl-split-copy { order: -1; }
+  .nl-split.reverse .nl-panel { order: 0; }
+  .nl-panel { min-height: 0; }
   .nl-screen.a, .nl-screen.c { margin-bottom: 0; }
+}
+
+@media (max-width: 640px) {
+  .nl-courses { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* No room side by side: the words, then the wall as a band beneath them. */
@@ -204,8 +223,6 @@
   .nl-nav .brandlogo-full { width: 76px; }
   .nl-cta { flex-direction: column; align-self: stretch; }
   .nl-cta .nl-btn { width: 100%; }
-  .nl-stats { align-self: stretch; justify-content: space-between; gap: 12px; }
-  .nl-stats dt { font-size: 23px; }
   /* A smaller sheet, so a phone still shows a wall and not two cards. */
   .wall { height: 340px; }
   .wall-plane { transform: translate(-50%, -50%) rotate(-12deg) scale(0.76); }
@@ -214,3 +231,7 @@
 @media (prefers-reduced-motion: reduce) {
   .wall-col { animation: none; }
 }
+
+/* Footer: the legal links wrap on a phone, and the independence note takes a row of its own. */
+.nl-footer-links { flex-wrap: wrap; row-gap: var(--space-2); }
+.nl-footer-note { flex-basis: 100%; max-width: 70ch; font-size: var(--fs-sm); line-height: 1.5; color: var(--dim); }

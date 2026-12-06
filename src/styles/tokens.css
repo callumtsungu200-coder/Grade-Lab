@@ -13,7 +13,9 @@
 :root {
   color-scheme: light;
 
-  /* Type. One family; small labels and figures use the mono cut. */
+  /* Type. One family. Labels are the same face a step smaller, in sentence
+     case and untracked; figures that line up use tabular numerals. The mono
+     cut is kept for keys (kbd) and code. */
   --font: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-brand: 'Nunito', var(--font);
@@ -72,6 +74,9 @@
   --bg-3: #dde2e6;
   --line: rgba(23, 27, 31, 0.08);
   --line-2: rgba(23, 27, 31, 0.15);
+  /* The edge of a form field: the only thing that marks where it is, so it
+     has to reach 3:1 on every surface. */
+  --line-3: rgba(23, 27, 31, 0.55);
   --text: #171b1f;
   --dim: #535b63;
   --faint: #68707a;
@@ -86,11 +91,11 @@
   --accent-soft: rgba(213, 85, 48, 0.12);
   --accent-text: #ad3b17;
   --on-accent: #ffffff;
-  --known: #15804f;
+  --known: #11774a;
   --learning: #c98a12;
   --learning-text: #8f5f00;
   --unseen: #dde2e6;
-  --danger: #cf2f2f;
+  --danger: #c62828;
   --gold: #8f5f00;
 
   /* Depth: sheets are flat; real shadows only float. */
@@ -98,7 +103,7 @@
   --shadow-pop: 0 8px 24px -10px rgba(23, 27, 31, 0.18), 0 1px 2px rgba(23, 27, 31, 0.05);
   --shadow-lg: 0 24px 56px -20px rgba(23, 27, 31, 0.28), 0 2px 6px rgba(23, 27, 31, 0.06);
   --scrim: rgba(23, 27, 31, 0.42);
-  --ring: 0 0 0 2px var(--bg-1), 0 0 0 4px color-mix(in srgb, var(--accent) 55%, transparent);
+  --ring: 0 0 0 2px var(--bg-1), 0 0 0 4px var(--accent);
 
   /* Motion: quick, and it settles without bouncing. */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -123,6 +128,7 @@
   --bg-3: #363b42;
   --line: rgba(236, 240, 244, 0.08);
   --line-2: rgba(236, 240, 244, 0.16);
+  --line-3: rgba(236, 240, 244, 0.45);
   --text: #f1f3f4;
   --dim: #a9b0b7;
   --faint: #858d95;

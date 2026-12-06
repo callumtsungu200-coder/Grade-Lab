@@ -4,3 +4,4 @@ dist
 .env
 .env.*
 .claude/
+supabase/.temp/

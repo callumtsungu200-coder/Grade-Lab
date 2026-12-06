@@ -48,7 +48,7 @@ export default function SubjectsPage({ subjectOrder, subjects, progressBySubject
                 </span>
                 <span className="subject-card-name">{s.name}</span>
                 <span className="subject-card-spec">
-                  {s.spec} · {s.topics.length} topics
+                  {s.spec}, {s.topics.length} topics
                 </span>
                 <Meter known={s.known} learning={s.learning} total={s.total} />
                 <span className="subject-card-foot">

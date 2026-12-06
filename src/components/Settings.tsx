@@ -44,7 +44,11 @@ export interface SettingsProps {
   onSignOut?: () => void
   signOutLabel?: string
   onDeleteAccount?: () => Promise<{ ok: boolean; error?: string } | void>
+  /** Save a copy of the student's data as a file. */
+  onExport?: () => Promise<void> | void
   onOpenAdmin?: () => void
+  /** The Subjects and exam boards section (src/components/study/StudySettings). */
+  studySection?: ReactNode
 }
 
 const THEMES: { id: ThemePref; label: string; icon: ReactNode }[] = [
@@ -99,7 +103,9 @@ export default function Settings({
   onSignOut,
   signOutLabel = 'Sign out',
   onDeleteAccount,
+  onExport,
   onOpenAdmin,
+  studySection,
 }: SettingsProps) {
   const [deckCel, setDeckCel] = useState<boolean>(() => loadSettings().deckCelebration)
   const [sound, setSound] = useState<boolean>(isSoundOn)
@@ -111,6 +117,17 @@ export default function Settings({
   const [delText, setDelText] = useState('')
   const [delBusy, setDelBusy] = useState(false)
   const [delError, setDelError] = useState('')
+  const [exporting, setExporting] = useState(false)
+  const exportData = async () => {
+    if (!onExport || exporting) return
+    setExporting(true)
+    try {
+      await onExport()
+    } finally {
+      setExporting(false)
+    }
+  }
+
   const canDelete = !!email && delText.trim().toLowerCase() === email.trim().toLowerCase()
 
   const confirmDelete = async () => {
@@ -130,7 +147,7 @@ export default function Settings({
       <header className="page-head">
         <div>
           <h1 className="page-title">Settings</h1>
-          <p className="page-sub">Appearance, study preferences and your account.</p>
+          <p className="page-sub">Appearance, your subjects and exam boards, study preferences and your account.</p>
         </div>
       </header>
 
@@ -156,6 +173,8 @@ export default function Settings({
           </Row>
         </div>
       </section>
+
+      {studySection}
 
       <section className="set-section" aria-labelledby="set-study">
         <h2 className="set-title" id="set-study">Study</h2>
@@ -273,6 +292,13 @@ export default function Settings({
               Reset progress
             </button>
           </Row>
+          {onExport && (
+            <Row title="Download my data" detail="Save a copy of everything Grade Lab holds about you, as a file.">
+              <button type="button" className="btn" onClick={exportData} disabled={exporting}>
+                {exporting ? 'Preparing…' : 'Download my data'}
+              </button>
+            </Row>
+          )}
           {email && onDeleteAccount && (
             <Row danger title="Delete account" detail="Permanently remove your account and all your progress. This can't be undone.">
               <button
@@ -306,6 +332,12 @@ export default function Settings({
             <a className="btn" href="./terms.html" target="_blank" rel="noopener">
               Terms
             </a>
+            <a className="btn" href="./subscription.html" target="_blank" rel="noopener">
+              Subscription and refunds
+            </a>
+            <a className="btn" href="./copyright.html" target="_blank" rel="noopener">
+              Copyright
+            </a>
           </Row>
         </div>
       </section>
@@ -324,16 +356,36 @@ export default function Settings({
           >
             <motion.div
               className="modal-card del-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="del-title"
               {...sheetMotion}
               onClick={(e) => e.stopPropagation()}
             >
               <button type="button" className="modal-close" onClick={() => !delBusy && setDelOpen(false)} aria-label="Close"><IconClose size={18} /></button>
-              <h2 style={{ marginTop: 0 }}>Delete your account?</h2>
+              <h2 id="del-title" style={{ marginTop: 0 }}>Delete your account?</h2>
               <p className="del-warn">
-                This permanently deletes your account, all your progress, badges and Gems. It cannot be undone.
+                This permanently deletes your account, your name and email, and all your progress, subject choices, badges and
+                Gems, from Grade Lab and from this device. It cannot be undone.
               </p>
-              <label className="del-label">Type your email to confirm: <b>{email}</b></label>
+              <p className="del-warn">
+                Deleting your account does not cancel a subscription.{' '}
+                {portalLink ? (
+                  <>
+                    If you subscribe,{' '}
+                    <a className="text-link" href={portalLink} target="_blank" rel="noreferrer">
+                      cancel it first<span className="sr-only"> (opens in a new tab)</span>
+                    </a>
+                    .{' '}
+                  </>
+                ) : (
+                  'If you subscribe, cancel it first. '
+                )}
+                Stripe, which takes payments, keeps its own payment records as the law requires.
+              </p>
+              <label className="del-label" htmlFor="del-email">Type your email to confirm: <b>{email}</b></label>
               <input
+                id="del-email"
                 className="input"
                 type="email"
                 value={delText}
@@ -348,7 +400,7 @@ export default function Settings({
                   if (e.key === 'Escape' && !delBusy) setDelOpen(false)
                 }}
               />
-              {delError && <p className="form-error">{delError}</p>}
+              {delError && <p className="form-error" role="alert">{delError}</p>}
               <div className="del-actions">
                 <button className="btn" onClick={() => setDelOpen(false)} disabled={delBusy}>Cancel</button>
                 <button className="btn danger" onClick={confirmDelete} disabled={delBusy || !canDelete}>

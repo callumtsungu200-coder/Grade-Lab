@@ -25,7 +25,7 @@
 
 /* --------------------------------------------------- Activity by day */
 .an-chart { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); }
-.an-axis { display: flex; flex-direction: column; justify-content: space-between; height: 180px; font-family: var(--font-mono); font-size: 10px; color: var(--faint); text-align: right; }
+.an-axis { display: flex; flex-direction: column; justify-content: space-between; height: 180px; font-variant-numeric: tabular-nums; font-size: 11px; color: var(--faint); text-align: right; }
 .an-axis span { line-height: 1; transform: translateY(-50%); }
 .an-axis span:last-child { transform: translateY(50%); }
 .an-plot {
@@ -53,7 +53,7 @@
 .an-bar.empty .an-bar-fill { background: var(--unseen); }
 .an-bar:hover .an-bar-fill, .an-bar:focus-visible .an-bar-fill { background: var(--accent-deep); }
 .an-bar.empty:hover .an-bar-fill, .an-bar.empty:focus-visible .an-bar-fill { background: var(--line-2); }
-.an-bar-label { position: absolute; top: 100%; left: 50%; margin-top: 6px; font-family: var(--font-mono); font-size: 10px; color: var(--faint); white-space: nowrap; transform: translateX(-50%); }
+.an-bar-label { position: absolute; top: 100%; left: 50%; margin-top: 6px; font-variant-numeric: tabular-nums; font-size: 11px; color: var(--faint); white-space: nowrap; transform: translateX(-50%); }
 .an-tip {
   position: absolute;
   bottom: calc(var(--v, 0) * 100% + 8px);
@@ -101,18 +101,18 @@ button.an-row:hover { background: color-mix(in srgb, var(--subj, var(--accent)) 
 button.an-row:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 .an-row-art { width: 28px; height: 28px; }
 .an-row-name { min-width: 0; font-weight: var(--fw-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.an-row-num, .an-row-pct { font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.an-row-num, .an-row-pct { font-variant-numeric: tabular-nums; text-align: right; }
 .an-row-num { font-size: var(--fs-xs); color: var(--dim); }
 .an-row-pct { font-weight: var(--fw-medium); }
 .an-topics { max-height: 420px; overflow-y: auto; overscroll-behavior: contain; }
 .an-topics .an-row { grid-template-columns: 46px minmax(0, 1fr) minmax(80px, 1.2fr) 76px 40px; }
-.an-code { font-family: var(--font-mono); font-size: 11px; color: var(--faint); white-space: nowrap; }
+.an-code { font-variant-numeric: tabular-nums; font-size: var(--fs-xs); color: var(--faint); white-space: nowrap; }
 
 /* ----------------------------------- What you did, and exam questions */
 .an-split { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .an-split li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px var(--space-3); font-size: var(--fs-sm); }
 .an-split-label { color: var(--dim); }
-.an-split-value { font-family: var(--font-mono); font-weight: var(--fw-medium); }
+.an-split-value { font-variant-numeric: tabular-nums; font-weight: var(--fw-medium); }
 .an-split-bar { grid-column: 1 / -1; height: 4px; overflow: hidden; background: var(--unseen); border-radius: 2px; }
 .an-split-bar span { display: block; height: 100%; border-radius: inherit; transform-origin: left; animation: fill-in 0.7s var(--ease) 0.1s both; }
 .tone-known { background: var(--known); }

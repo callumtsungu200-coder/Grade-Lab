@@ -26,6 +26,20 @@ export interface AccessChange {
   /** Stripe customer id. Subscription events carry only this, so the email
       has to be looked up from it. */
   customerId?: string
+  /** The Grade Lab account that started the checkout: the payment link's
+      client_reference_id. Only checkout events carry one. */
+  userId?: string
+  /** The subscription a checkout started, so its present status can be read
+      back from Stripe. */
+  subscriptionId?: string
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** An account id from a checkout's client_reference_id, or null. It is typed
+    into a URL by the browser, so anything that is not a UUID is dropped. */
+export function userIdOf(value: unknown): string | null {
+  return typeof value === "string" && UUID.test(value.trim()) ? value.trim().toLowerCase() : null
 }
 
 /** How to match profiles.email with supabase-js: `.ilike()` or `.eq()`. */
@@ -114,8 +128,21 @@ export function accessChange(event: StripeEventLike): AccessChange | null {
     const email =
       normaliseEmail(asRecord(object.customer_details)?.email) ?? normaliseEmail(object.customer_email)
     const customerId = customerIdOf(object.customer)
-    if (!email && !customerId) return null
-    return { paid: true, ...(email ? { email } : {}), ...(customerId ? { customerId } : {}) }
+    // Only a subscription checkout that is paid (or needs no payment yet, as
+    // in a trial) opens access. Any other checkout on the Stripe account, or
+    // one still waiting for its payment, changes nothing.
+    if (typeof object.mode === "string" && object.mode !== "subscription") return null
+    if (object.payment_status === "unpaid") return null
+    const userId = userIdOf(object.client_reference_id)
+    const subscriptionId = customerIdOf(object.subscription)
+    if (!email && !customerId && !userId) return null
+    return {
+      paid: true,
+      ...(email ? { email } : {}),
+      ...(customerId ? { customerId } : {}),
+      ...(userId ? { userId } : {}),
+      ...(subscriptionId ? { subscriptionId } : {}),
+    }
   }
 
   if (event.type === "customer.subscription.deleted" || event.type === "customer.subscription.updated") {

@@ -96,7 +96,7 @@ export default function QuizView({ subject, cards, onComplete, onGate }) {
       onGate(
         {
           key: `quiz:${subject.id}:${scope}`,
-          label: scope === "all" ? `${subject.name} — all topics` : scope,
+          label: scope === "all" ? `${subject.name}, all topics` : scope,
           kind: "quiz",
           premiumOnly: scope === "all",
         },
@@ -142,7 +142,7 @@ export default function QuizView({ subject, cards, onComplete, onGate }) {
 
   const chooseTf = (saysTrue) => {
     const q = questions[index]
-    answer(saysTrue ? "True" : "False", saysTrue === q.isTrue, q.isTrue ? "True" : `False — ${q.correct}`)
+    answer(saysTrue ? "True" : "False", saysTrue === q.isTrue, q.isTrue ? "True" : `False. ${q.correct}`)
   }
 
   const submitTyped = (e) => {
@@ -592,9 +592,9 @@ export default function QuizView({ subject, cards, onComplete, onGate }) {
         </motion.div>
       </AnimatePresence>
 
-      <p className="quiz-keys">
-        {q.type === "mc" ? "Press 1 to 4 or A to D to answer" : q.type === "tf" ? "Press T or F to answer" : q.type === "type" ? "Press Enter to check" : "Tap a question, then its answer"}
-        <i>·</i>Enter for the next question
+      <p className="quiz-keys meta-row">
+        <span>{q.type === "mc" ? "Press 1 to 4 or A to D to answer" : q.type === "tf" ? "Press T or F to answer" : q.type === "type" ? "Press Enter to check" : "Tap a question, then its answer"}</span>
+        <span>Enter for the next question</span>
       </p>
     </div>
   )

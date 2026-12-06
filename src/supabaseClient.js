@@ -143,6 +143,21 @@ export async function deleteOwnAccount() {
   return { ok: true, error: null }
 }
 
+/* Everything the database holds for the signed-in account, for "Download my
+   data". Each table is read through the same row level security as the rest
+   of the app, so it can only ever return the caller's own rows. A table that
+   has not been created yet, or cannot be read, is reported as null. */
+export async function fetchMyData(userId) {
+  if (!supabase || !userId) return null
+  const tables = ["profiles", "user_progress", "user_study", "free_sets", "leaderboard"]
+  const out = {}
+  for (const table of tables) {
+    const { data, error } = await supabase.from(table).select("*").eq("id", userId)
+    out[table] = error ? null : data
+  }
+  return out
+}
+
 /* ---- Leaderboard helpers ----
    A "leaderboard" table (see supabase-leaderboard.sql) holds one row per user
    with their display name, XP, level and rank. Any signed-in user can read the
@@ -178,4 +193,38 @@ export async function fetchLeaderboard(limit = 50) {
   }
   // Rows saved before names were checked can still hold an email address.
   return { data: (data || []).map((row) => ({ ...row, name: leaderboardName(row.name) })), error: null }
+}
+
+/* ---- Subjects, exam boards and Maths practice ----
+   One row per account in "user_study" (see supabase-study.sql), with two
+   JSON columns that are saved separately: `prefs` and `practice`. If the
+   table has not been created yet these fail softly and the app keeps both
+   on the device. */
+
+export async function fetchStudyRow(userId) {
+  if (!supabase) return { data: null, error: "not-configured" }
+  const { data, error } = await supabase
+    .from("user_study")
+    .select("prefs, practice")
+    .eq("id", userId)
+    .maybeSingle()
+  if (error) {
+    console.warn("fetchStudyRow error", error.message)
+    return { data: null, error: error.message }
+  }
+  return { data: data || null, error: null }
+}
+
+/* `column` is "prefs" or "practice"; only that column is written. */
+export async function saveStudyColumn(userId, column, value) {
+  if (!supabase) return { ok: false, error: "not-configured" }
+  if (column !== "prefs" && column !== "practice") return { ok: false, error: "bad column" }
+  const { error } = await supabase
+    .from("user_study")
+    .upsert({ id: userId, [column]: value, updated_at: new Date().toISOString() })
+  if (error) {
+    console.warn("saveStudyColumn error", error.message)
+    return { ok: false, error: error.message }
+  }
+  return { ok: true, error: null }
 }

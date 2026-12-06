@@ -63,7 +63,7 @@
 .gate-legal { margin: var(--space-3) 0 0; font-size: var(--fs-xs); color: var(--faint); }
 .gate-legal a, .gate-support a, .plan-closed a, .paywall-foot a { color: var(--dim); text-decoration: underline; text-underline-offset: 3px; }
 .gate-switch { align-self: center; margin-top: var(--space-4); }
-.gate-or { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-5) 0 var(--space-3); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
+.gate-or { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-5) 0 var(--space-3); font-variant-numeric: tabular-nums; font-size: var(--fs-xs); color: var(--faint); }
 .gate-or::before, .gate-or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 .gate-demo { width: 100%; }
 .gate-support { margin: var(--space-5) 0 0; font-size: var(--fs-xs); color: var(--faint); }
@@ -87,3 +87,7 @@
   .gate { padding: var(--space-4) var(--space-3); }
   .gate-card { padding: var(--space-8) var(--space-5) var(--space-5); }
 }
+
+/* What subscribing commits you to, said before the button. */
+.plan-terms { margin: 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--dim); text-align: left; }
+.plan-terms a { color: var(--dim); text-decoration: underline; text-underline-offset: 3px; }

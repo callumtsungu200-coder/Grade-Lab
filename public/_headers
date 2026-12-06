@@ -1,0 +1,11 @@
+# Security headers, read by both hosts (Cloudflare and Netlify).
+# frame-ancestors and X-Frame-Options stop another site showing Grade Lab
+# inside a frame (clickjacking). A full content security policy is not set
+# here yet: it has to be tested on the live host first, because the app loads
+# Supabase, Stripe, Google sign-in, Google Fonts and Cloudflare Turnstile.
+/*
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()

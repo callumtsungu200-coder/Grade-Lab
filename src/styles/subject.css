@@ -6,7 +6,7 @@
 .subj-model { flex: none; }
 .subj-id-text { min-width: 0; }
 .subj-title { margin: 0; font-size: 26px; font-weight: 650; letter-spacing: -0.03em; line-height: 1.1; }
-.subj-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 0; font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--dim); }
+.subj-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 0; font-variant-numeric: tabular-nums; font-size: var(--fs-sm); color: var(--dim); }
 
 .tabs { display: flex; gap: var(--space-1); margin: 0 -2px; padding: 0 2px; overflow-x: auto; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }

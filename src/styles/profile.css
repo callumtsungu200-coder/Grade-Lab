@@ -74,22 +74,22 @@
 
 /* --------------------------------------------------------- Leaderboard */
 .lb-you { display: flex; align-items: center; gap: var(--space-4); }
-.lb-you-pos { display: grid; place-items: center; min-width: 52px; height: 52px; padding: 0 10px; font-family: var(--font-mono); font-size: 16px; font-weight: var(--fw-medium); color: var(--accent-text); background: var(--accent-soft); border-radius: 12px; }
+.lb-you-pos { display: grid; place-items: center; min-width: 52px; height: 52px; padding: 0 10px; font-variant-numeric: tabular-nums; font-size: 16px; font-weight: var(--fw-medium); color: var(--accent-text); background: var(--accent-soft); border-radius: 12px; }
 .lb-you-text { flex: 1; min-width: 0; }
 .lb-you-name { margin: 0; font-size: 16px; font-weight: var(--fw-semibold); }
 .lb-you-sub { margin: 0; font-size: var(--fs-sm); color: var(--dim); }
-.lb-you-xp { margin: 0; font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--dim); }
+.lb-you-xp { margin: 0; font-variant-numeric: tabular-nums; font-size: var(--fs-sm); color: var(--dim); }
 .lb-you-xp b { font-family: var(--font); font-size: 22px; font-weight: 650; letter-spacing: -0.03em; color: var(--text); }
 .lb-loading { margin: 0; color: var(--dim); }
 .lb-list { margin: 0; padding: 0; list-style: none; }
 .lb-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto auto; align-items: center; gap: var(--space-3); min-height: 48px; padding: 0 var(--space-4); font-size: var(--fs-base); }
 .lb-row + .lb-row { border-top: 1px solid var(--line); }
 .lb-row.me { background: var(--accent-soft); }
-.lb-pos { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--faint); }
+.lb-pos { font-variant-numeric: tabular-nums; font-size: var(--fs-sm); color: var(--faint); }
 .lb-row.top .lb-pos { font-weight: var(--fw-semibold); color: var(--gold); }
 .lb-name { font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lb-rank { font-size: 12.5px; color: var(--faint); }
-.lb-level, .lb-xp { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--dim); }
+.lb-level, .lb-xp { font-variant-numeric: tabular-nums; font-size: var(--fs-xs); color: var(--dim); }
 .lb-xp { min-width: 6.5em; color: var(--text); text-align: right; }
 
 @media (max-width: 640px) {

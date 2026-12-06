@@ -179,7 +179,7 @@ export default function Sidebar({
               <span className="sidebar-profile-name">{profileName || 'Profile'}</span>
               {game && (
                 <span className="sidebar-profile-meta">
-                  Level {game.level} · {game.balance.toLocaleString()} gems
+                  Level {game.level}, {game.balance.toLocaleString()} gems
                 </span>
               )}
             </span>

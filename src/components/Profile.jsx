@@ -4,7 +4,8 @@ import Model from "../models"
 import Dither from "../ui/Dither"
 import { IconArrowLeft, IconClose, IconEdit } from "./icons"
 import { overlayMotion, sheetMotion } from "../ui/motion"
-import { computeGame, equippedAvatar, equippedTitle, equippedTheme } from "../gamification.js"
+import { computeGame, equippedAvatar, equippedTitle, equippedTheme, setPicture } from "../gamification.js"
+import PicturePicker from "./study/PicturePicker"
 import { LEADERBOARD_ON } from "../features"
 
 /**
@@ -12,8 +13,16 @@ import { LEADERBOARD_ON } from "../features"
  * XP, Gems to spend, and every badge. How well you know each subject is
  * on the Progress page; account settings are in Settings.
  */
-export default function Profile({ name, onExit, onOpenShop, onOpenLeaderboard, onSaveName }) {
-  const game = useMemo(() => computeGame(), [])
+export default function Profile({ name, onExit, onOpenShop, onOpenLeaderboard, onSaveName, onPicture, subjectIds = [] }) {
+  const [pictureTick, setPictureTick] = useState(0)
+  const [choosing, setChoosing] = useState(false)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const game = useMemo(() => computeGame(), [pictureTick])
+  const choosePicture = (p) => {
+    setPicture(p)
+    setPictureTick((t) => t + 1)
+    if (onPicture) onPicture()
+  }
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState("")
   const openEdit = () => {
@@ -27,7 +36,7 @@ export default function Profile({ name, onExit, onOpenShop, onOpenLeaderboard, o
   }
 
   const initial = (name || "You").trim().charAt(0).toUpperCase()
-  const avatar = equippedAvatar(game)
+  const avatar = equippedAvatar(game.game)
   const title = equippedTitle(game)
   const theme = equippedTheme(game)
   // Earned badges first, each group in its usual order.
@@ -58,10 +67,18 @@ export default function Profile({ name, onExit, onOpenShop, onOpenLeaderboard, o
             </button>
           </div>
           <p className="profile-rank">
-            {title ? `${title} · ` : ""}
+            {title ? `${title}, ` : ""}
             {game.rank.name}
           </p>
+          <button type="button" className="text-link profile-picture-btn" aria-expanded={choosing} onClick={() => setChoosing((c) => !c)}>
+            {choosing ? "Done" : "Change picture"}
+          </button>
         </div>
+        {choosing && (
+          <div className="profile-picker">
+            <PicturePicker value={avatar} initial={initial} first={subjectIds} onChange={choosePicture} />
+          </div>
+        )}
 
         <div className="profile-stats">
           <div className="profile-level">
@@ -70,7 +87,7 @@ export default function Profile({ name, onExit, onOpenShop, onOpenLeaderboard, o
               <span style={{ width: game.levelProgress + "%" }} />
             </div>
             <p className="profile-note">
-              {game.xpIntoLevel.toLocaleString()} of {game.xpForNextLevel.toLocaleString()} XP to level {game.level + 1} · {game.xp.toLocaleString()} XP in total
+              {game.xpIntoLevel.toLocaleString()} of {game.xpForNextLevel.toLocaleString()} XP to level {game.level + 1}, {game.xp.toLocaleString()} XP in total
             </p>
           </div>
           <div className="profile-gems">

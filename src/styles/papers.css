@@ -12,7 +12,7 @@
 /* The year sits in the margin like a date in a notebook; its papers are rows. */
 .papers-years { display: flex; flex-direction: column; gap: var(--space-5); }
 .papers-year { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: start; gap: var(--space-4); }
-.papers-year-label { margin: 18px 0 0; font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: var(--fw-medium); letter-spacing: 0; color: var(--dim); }
+.papers-year-label { margin: 18px 0 0; font-variant-numeric: tabular-nums; font-size: var(--fs-sm); font-weight: var(--fw-medium); letter-spacing: 0; color: var(--dim); }
 .papers-list { margin: 0; list-style: none; }
 .paper-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-3); min-height: 56px; padding: 10px var(--space-4); }
 .paper-row + .paper-row { border-top: 1px solid var(--line); }
@@ -39,45 +39,9 @@
 .pp-wide { grid-column: 1 / -1; }
 .papers-form-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3) var(--space-4); }
 
-/* -------------------------------------------------------------- Viewer */
-.pv { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; background: var(--bg-2); animation: pv-in 0.18s var(--ease) both; }
-.pv-top { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-3); padding: var(--space-2) var(--space-4); background: var(--bg-1); border-bottom: 1px solid var(--line); }
-.pv-close { flex: none; }
-.pv-title { display: flex; flex-direction: column; flex: 1 1 180px; min-width: 0; line-height: 1.3; }
-.pv-title-main { font-size: var(--fs-base); font-weight: var(--fw-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pv-title-sub { font-size: var(--fs-xs); color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pv-tools { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); margin-left: auto; }
-.pv-pages { margin-right: var(--space-1); font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--faint); }
-
-.pv-body { flex: 1; padding: var(--space-6) var(--space-4) var(--space-12); overflow: auto; -webkit-overflow-scrolling: touch; }
-.pv-body.is-iframe { padding: 0; }
-.pv-col { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); min-width: max-content; margin: 0 auto; }
-/* A page is always white paper, in light and dark. */
-.pv-page { position: relative; background: #fff; border-radius: 2px; box-shadow: 0 0 0 1px var(--line), var(--shadow-pop); }
-.pv-page canvas { display: block; width: 100%; height: 100%; border-radius: 2px; }
-.pv-page-num { position: absolute; right: 8px; bottom: 6px; font-family: var(--font-mono); font-size: 10px; color: #8a8a8a; }
-.pv-iframe { display: block; width: 100%; height: 100%; background: #fff; border: 0; }
-.pv-status { display: flex; align-items: center; justify-content: center; gap: var(--space-2); padding: var(--space-20) 0; font-size: var(--fs-sm); color: var(--dim); }
-.pv-spinner { width: 14px; height: 14px; border: 2px solid var(--line-2); border-top-color: var(--accent); border-radius: 50%; animation: pv-spin 0.8s linear infinite; }
-.pv-external { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); max-width: 440px; margin: var(--space-20) auto; text-align: center; }
-.pv-external-title { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); }
-.pv-external-sub { margin: 0 0 var(--space-3); font-size: var(--fs-sm); color: var(--dim); }
-@keyframes pv-in { from { opacity: 0; } }
-@keyframes pv-spin { to { transform: rotate(360deg); } }
-
 @media (max-width: 640px) {
   .papers-year { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
   .papers-year-label { margin: 0; }
   .paper-links { flex-basis: 100%; }
   .paper-links .btn { flex: 1; padding: 0 8px; }
-
-  /* The viewer's bar becomes two rows: back and title, then the documents. */
-  .pv-top { padding: var(--space-2) var(--space-3); }
-  .pv-title { flex-basis: 60px; }
-  .pv-tools { flex-wrap: nowrap; gap: 6px; }
-  .pv-title-sub, .pv-open, .pv-fit, .pv-pages, .pv-tool-label { display: none; }
-  .pv-docs { order: 5; display: flex; flex: 1 1 100%; }
-  .pv-docs .seg-item { flex: 1; justify-content: center; padding: 0 6px; }
-  .pv-download { width: 34px; padding: 0; }
-  .pv-body { padding: var(--space-4) var(--space-2) var(--space-12); }
 }

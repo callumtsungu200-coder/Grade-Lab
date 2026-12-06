@@ -5,17 +5,6 @@
 [build.environment]
   NODE_VERSION = "20"
 
-# Serverless functions (the past-paper PDF proxy lives here).
-[functions]
-  directory = "netlify/functions"
-  node_bundler = "esbuild"
-
-# Explicit route for the proxy so the SPA fallback below never shadows it.
-[[redirects]]
-  from = "/api/pdf"
-  to = "/.netlify/functions/pdf"
-  status = 200
-
 # Single-page app fallback.
 [[redirects]]
   from = "/*"

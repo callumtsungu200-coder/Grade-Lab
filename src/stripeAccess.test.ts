@@ -5,6 +5,7 @@ import {
   keepsAccess,
   normaliseEmail,
   profileEmailFilter,
+  userIdOf,
 } from '../supabase/functions/stripe-webhook/access'
 
 /* The Stripe webhook's decisions (supabase/functions/stripe-webhook/access.ts).
@@ -255,5 +256,25 @@ describe('profileEmailFilter', () => {
     expect(profileEmailFilter('a*_b@example.com')).toEqual({ op: 'eq', value: 'a*_b@example.com' })
     expect(finds('*@example.com', '*@example.com')).toBe(true)
     expect(finds('*@example.com', 'anyone@example.com')).toBe(false)
+  })
+})
+
+describe('checkout tied to the account that started it', () => {
+  const id = '3f2b8c1e-5a4d-4e6f-9a7b-0c1d2e3f4a5b'
+  it('carries the account id from client_reference_id', () => {
+    const event = checkout({ mode: 'subscription', payment_status: 'paid', customer: 'cus_1', subscription: 'sub_9', client_reference_id: id, customer_details: { email: 'parent@example.com' } })
+    expect(accessChange(event)).toStrictEqual({ paid: true, email: 'parent@example.com', customerId: 'cus_1', userId: id, subscriptionId: 'sub_9' })
+  })
+  it('drops a client_reference_id that is not an account id', () => {
+    for (const bad of ['', 'me', "'; drop table profiles;--", id + 'x', 42, null]) expect(userIdOf(bad)).toBeNull()
+    expect(userIdOf(id.toUpperCase())).toBe(id)
+  })
+  it('ignores a checkout that is not a subscription, or is not paid', () => {
+    expect(accessChange(checkout({ mode: 'payment', customer: 'cus_1', customer_details: { email: 'sam@example.com' } }))).toBeNull()
+    expect(accessChange(checkout({ mode: 'setup', customer: 'cus_1', client_reference_id: id }))).toBeNull()
+    expect(accessChange(checkout({ mode: 'subscription', payment_status: 'unpaid', customer: 'cus_1', client_reference_id: id }))).toBeNull()
+  })
+  it('accepts a trial checkout, which has nothing to pay yet', () => {
+    expect(accessChange(checkout({ mode: 'subscription', payment_status: 'no_payment_required', client_reference_id: id }))).toStrictEqual({ paid: true, userId: id })
   })
 })

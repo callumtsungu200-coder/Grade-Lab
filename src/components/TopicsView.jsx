@@ -222,7 +222,7 @@ export default function TopicsView({
         if (progress[card.id] === 'known') k++
       })
     })
-    return `${topics.length} ${topics.length === 1 ? 'topic' : 'topics'} · ${k} of ${n} known`
+    return `${topics.length} ${topics.length === 1 ? 'topic' : 'topics'}, ${k} of ${n} known`
   }
 
   const freeStateOf = (code) => (topicFreeState ? topicFreeState(code) : null)

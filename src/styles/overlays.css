@@ -40,7 +40,7 @@
 .cmdk-input:focus-visible { box-shadow: none; }
 .cmdk-input::placeholder { color: var(--faint); }
 .cmdk-list { flex: 1; min-height: 0; padding: var(--space-2); overflow-y: auto; overscroll-behavior: contain; scroll-padding: var(--space-2); }
-.cmdk-group { margin: 0; padding: var(--space-2) var(--space-2) 6px; font-family: var(--font-mono); font-size: 10.5px; font-weight: var(--fw-medium); letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
+.cmdk-group { margin: 0; padding: var(--space-2) var(--space-2) 6px; font-variant-numeric: tabular-nums; font-size: var(--fs-xs); font-weight: var(--fw-medium); color: var(--faint); }
 .cmdk-item { display: flex; align-items: center; gap: var(--space-3); height: 38px; padding: 0 var(--space-2); font-size: var(--fs-base); border-radius: var(--radius-md); cursor: pointer; }
 .cmdk-item.active { background: var(--bg-2); }
 .cmdk-item-icon { display: grid; place-items: center; flex: none; width: 22px; color: var(--dim); }

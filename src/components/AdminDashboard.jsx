@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { motion, AnimatePresence } from "motion/react"
 import { overlayMotion, sheetMotion } from "../ui/motion"
-import { IconArrowLeft, IconArrowRight, IconClose, IconEdit, IconRefresh, IconTrash } from "./icons"
+import { IconArrowLeft, IconClose, IconEdit, IconRefresh, IconTrash } from "./icons"
 import { fetchAllProfiles, updateProfileAccess, deleteUser, updateUserDetails } from "../supabaseClient.js"
 import { OWNER_EMAILS, PRICE_MONTHLY } from "../supabaseConfig.js"
 
@@ -219,7 +219,7 @@ export default function AdminDashboard({ user, onExit }) {
           </div>
           <div className="admin-head-actions">
             <button type="button" className="btn ghost" onClick={load} disabled={loading}><IconRefresh size={14} /> Refresh</button>
-            <button type="button" className="btn" onClick={onExit}>Back to studying <IconArrowRight size={14} /></button>
+            <button type="button" className="btn" onClick={onExit}>Back to studying</button>
           </div>
         </header>
 
@@ -300,7 +300,7 @@ export default function AdminDashboard({ user, onExit }) {
         )}
 
         <p className="admin-note">
-          Changes save instantly. Access is enforced by the database — only this owner account can view, edit or remove other accounts.
+          Changes save instantly. The database enforces access: only this owner account can view, edit or remove other accounts.
           {" "}Est. monthly is an estimate, not Stripe revenue: it counts every Paying account at {PRICE_MONTHLY} a month, whatever Stripe actually collected.
         </p>
       </div>

@@ -55,7 +55,7 @@ function Question({ n, id, q, mark, onMark }) {
           <div className="q-scheme-cols">
             <div>
               <h4 className="eyebrow">
-                Mark scheme · {q.marks} {q.marks === 1 ? "mark" : "marks"}
+                Mark scheme ({q.marks} {q.marks === 1 ? "mark" : "marks"})
               </h4>
               <ul className="q-points">
                 {q.scheme.map((pt, i) => (
@@ -186,8 +186,10 @@ export default function QuestionsView({ subjectId, isFree = false, guest = false
         <>
           <div className="q-status">
             <Track marks={forGrade.map((x) => (marks[x.id] ? "is-" + marks[x.id] : null))} label={`${done} of ${forGrade.length} questions marked`} />
-            <p>
-              {forGrade.length} {forGrade.length === 1 ? "question" : "questions"} at grade {grade} <i>·</i> {done} marked <i>·</i> {full} with full marks
+            <p className="meta-row">
+              <span>{forGrade.length} {forGrade.length === 1 ? "question" : "questions"} at grade {grade}</span>
+              <span>{done} marked</span>
+              <span>{full} with full marks</span>
             </p>
           </div>
           <AnimatePresence mode="popLayout">

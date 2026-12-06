@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { motion } from 'motion/react'
 import Model, { SubjectModel } from '../models'
 import type { Subject } from './Sidebar'
-import { IconArrowRight, IconCheck } from './icons'
+import { IconCheck } from './icons'
 import { dayKey, lastNDaysCounts, loadActivity, recentTopics, startOfDayAgo, streakDays, studyMinutes } from '../activity'
 import { overall, subjectStat, type SubjectStat } from '../mastery'
 import { nextStep } from '../recommend'
@@ -168,7 +168,7 @@ export default function Dashboard({
         return {
           subj: s.id,
           art: 'due',
-          kicker: `Due today · ${s.name}`,
+          kicker: `Due today in ${s.name}`,
           title: `Review ${fmt(step.count)} ${plural(step.count, 'card')}`,
           cta: 'Start',
           run: () => onReviewDue?.(s.id),
@@ -176,7 +176,7 @@ export default function Dashboard({
       case 'resume':
         return {
           subj: s.id,
-          kicker: `Pick up where you left off · ${s.name}`,
+          kicker: `Carry on in ${s.name}`,
           title: step.topic.name,
           cta: 'Continue',
           run: () => onOpenTopic(s.id, step.topic.code),
@@ -184,7 +184,7 @@ export default function Dashboard({
       case 'weak':
         return {
           subj: s.id,
-          kicker: `Needs another look · ${s.name}`,
+          kicker: `Still learning in ${s.name}`,
           title: step.topic.name,
           cta: 'Practise',
           run: () => onOpenTopic(s.id, step.topic.code),
@@ -229,7 +229,7 @@ export default function Dashboard({
               <b>{displayName}</b>
               {profile && (
                 <span>
-                  Level {profile.level} · {profile.rank}
+                  Level {profile.level}, {profile.rank}
                 </span>
               )}
             </span>
@@ -265,7 +265,7 @@ export default function Dashboard({
               <span className="hero-next-title">{next.title}</span>
             </span>
             <span className="hero-next-go">
-              {next.cta} <IconArrowRight size={16} />
+              {next.cta}
             </span>
           </button>
         )}
@@ -281,10 +281,9 @@ export default function Dashboard({
           </h2>
           <span className="tile-pill">{monthLabel}</span>
         </div>
-        <p className="tile-sub">
-          {dueToday > 0 ? `${fmt(dueToday)} ${plural(dueToday, 'card')} due today` : 'Nothing due today'}
-          <i>·</i>
-          {daysStudied} of 7 days studied
+        <p className="tile-sub meta-row">
+          <span>{dueToday > 0 ? `${fmt(dueToday)} ${plural(dueToday, 'card')} due today` : 'Nothing due today'}</span>
+          <span>{daysStudied} of 7 days studied</span>
         </p>
         <ol className="days">
           {week.map((d, i) => (
@@ -324,7 +323,7 @@ export default function Dashboard({
         <div className="tile-head">
           <h2 className="tile-title">Subjects</h2>
           <button type="button" className="btn ink" onClick={onOpenSubjects}>
-            All subjects <IconArrowRight size={14} />
+            All subjects
           </button>
         </div>
         <ul className="tracks">
@@ -392,7 +391,7 @@ export default function Dashboard({
           </p>
           <Trend values={trend.values} label={`Cards and questions answered on each of the last ${TREND_DAYS} days`} />
           <button type="button" className="text-link activity-more" onClick={onOpenProgress}>
-            See your progress <IconArrowRight size={13} />
+            See your progress
           </button>
         </motion.section>
       </div>
